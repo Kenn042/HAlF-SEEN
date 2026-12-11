@@ -44,3 +44,18 @@ Do this on the host laptop at least. The game uses UDP port 7770.
 2. Host laptop: HOST. The title and lobby screens show "Your IP: ...".
 3. Other laptops: type that IP, JOIN.
 4. If it does not connect: check the firewall step on the host, and that the Wi-Fi network is set to Private, not Public.
+
+## Phase 3 - Greybox Vault 01
+Created: `VaultBuilder` (`Tools > HALF-SEEN > Build Vault 01`), `VaultPathCheck` (`Tools > HALF-SEEN > Check Vault 01 Paths`), `Materials` helper, `BatchTasks` (command-line checks and the top-down picture `Docs/vault01_top.png`).
+The vault is built into the Game scene under the root object `Vault01`. `Create Network Scenes` also builds it.
+
+Layout (metres, +Z from spawn to vault): spawn room (8x8) > corridor > laser hall (8x24, four `LaserSlot_01..04` on the west wall at heights 0.4 / 1.3 / 0.9 / 1.7 m) > antechamber (code panel `CodePanelSlot` beside the vault door) > side corridor east > Cipher room with `CipherWallSlot` (out of sight from the antechamber) > vault (pedestal, `LootPedestal`) > return corridor along the west side > lift room (`LiftZone` trigger, lit pad).
+`VaultDoor` exists but is switched off until Phase 7 makes it open and close.
+Main route: 121 m, about 35 s of plain walking; with carrying, lasers and the code it should take 60-90 s. Tune by editing the numbers in `VaultBuilder.BuildRooms`.
+
+Verified automatically: a 1.2 m wide load fits along spawn > vault > lift and to the Cipher wall; every collider is on Environment; all 12 markers exist; the check itself detects walls (built-in probe).
+
+### Test
+1. Open `Assets/_HalfSeen/Scenes/Title.unity`, Play, HOST, START.
+2. Walk the route: up the laser hall, through the antechamber into the vault, out of the vault's west exit, down the long corridor to the yellow lift pad. Also visit the Cipher room (door on the antechamber's east side).
+Hand edits (ProBuilder etc.) are fine, but `Build Vault 01` overwrites everything under `Vault01`.

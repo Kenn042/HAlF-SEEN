@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | [x] | 1. Structure, BalanceConfig, Editor menu | |
 | [x] | 2. LAN lobby and first-person player | |
-| [ ] | 3. Greybox Vault 01 | |
+| [x] | 3. Greybox Vault 01 | |
 | [ ] | 4. Roles and per-role vision | |
 | [ ] | 5. Fragile loot and carrying | |
 | [ ] | 6. Lasers and Laser Ping | |

@@ -82,9 +82,9 @@ namespace HalfSeen.Editor
 
             Transform visuals = Child(root.transform, "Visuals", Vector3.zero);
             Renderer body = Shape(visuals, PrimitiveType.Capsule, "Body", new Vector3(0f, 0.7f, 0f), 0.7f,
-                Material("PlayerBody", new Color(0.3f, 0.33f, 0.4f)));
+                Materials.Get("PlayerBody", new Color(0.3f, 0.33f, 0.4f)));
             Renderer head = Shape(visuals, PrimitiveType.Sphere, "Head", new Vector3(0f, 1.58f, 0f), 0.44f,
-                Material("PlayerHead", Color.white));
+                Materials.Get("PlayerHead", Color.white));
 
             Transform eye = Child(root.transform, "Eye", Vector3.up * (config.standHeight - 0.15f));
             var camera = eye.gameObject.AddComponent<Camera>();
@@ -127,19 +127,8 @@ namespace HalfSeen.Editor
         private static void CreateGameScene()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            AddLight();
-            AddCamera(new Vector3(0f, 6f, -10f), Quaternion.Euler(25f, 0f, 0f));
-
-            GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            floor.name = "Floor";
-            floor.layer = GameLayers.Environment;
-            floor.transform.localScale = new Vector3(30f, 0.5f, 30f);
-            floor.transform.position = new Vector3(0f, -0.25f, 0f);
-            floor.GetComponent<Renderer>().sharedMaterial = Material("Floor", new Color(0.5f, 0.5f, 0.52f));
-
-            for (int i = 1; i <= LanLobby.MaxPlayers; i++)
-                new GameObject("SpawnPoint_" + i).transform.position = new Vector3((i - 2) * 2f, 0.05f, 0f);
-
+            AddCamera(new Vector3(0f, 25f, -12f), Quaternion.Euler(50f, 0f, 0f));
+            VaultBuilder.BuildInto();
             EditorSceneManager.SaveScene(scene, GamePath);
         }
 
@@ -175,14 +164,6 @@ namespace HalfSeen.Editor
             return camera;
         }
 
-        private static void AddLight()
-        {
-            var light = new GameObject("Directional Light").AddComponent<Light>();
-            light.type = LightType.Directional;
-            light.shadows = LightShadows.Soft;
-            light.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
-        }
-
         private static Transform Child(Transform parent, string name, Vector3 position)
         {
             Transform child = new GameObject(name).transform;
@@ -202,19 +183,6 @@ namespace HalfSeen.Editor
             var renderer = shape.GetComponent<Renderer>();
             renderer.sharedMaterial = material;
             return renderer;
-        }
-
-        private static Material Material(string name, Color color)
-        {
-            string path = Root + "Materials/" + name + ".mat";
-            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material == null)
-            {
-                material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                AssetDatabase.CreateAsset(material, path);
-            }
-            material.color = color;
-            return material;
         }
 
         private static void Set(Object target, string field, object value)
