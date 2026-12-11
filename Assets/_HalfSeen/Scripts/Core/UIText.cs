@@ -16,6 +16,13 @@ namespace HalfSeen.Core
         public const string PickUpLoot = "E  Pick up the loot";
         public const string DropLoot = "E  Drop  (look down first to set it down gently)";
         public const string LootShattered = "The loot shattered!";
+        public const string PanelPrompt = "Type the 4-digit code  -  Backspace to delete  -  Enter to submit";
+        public const string PanelIdle = "ENTER CODE";
+        public const string PanelLocked = "LOCKED";
+        public const string DoorOpen = "VAULT OPEN";
+        public static string Alarm(float seconds) => $"ALARM!  Wrong code: -{seconds:F0} s";
+        public static string PanelLog(string code, int player, int secondsLeft, bool correct) =>
+            $"Last code: {code}  by P{player}  at {TimeLeft(secondsLeft)}  {(correct ? "OPEN" : "WRONG")}";
         public const string PingReady = "Q  Laser Ping  ready";
         public static string PingCooldown(float seconds) => $"Q  Laser Ping  {Mathf.CeilToInt(seconds)} s";
         public static string PingBy(int player) => $"LASER PING by P{player}: everyone sees the lasers";

@@ -47,13 +47,13 @@ namespace HalfSeen.Player
         /// <summary>The player owned by this connection, or null.</summary>
         public static PlayerIdentity ForConnection(FishNet.Connection.NetworkConnection connection)
         {
-            foreach (PlayerIdentity player in FindObjectsByType<PlayerIdentity>(FindObjectsSortMode.None))
+            foreach (PlayerIdentity player in FindObjectsByType<PlayerIdentity>())
                 if (player.Owner == connection) return player;
             return null;
         }
 
         public static PlayerIdentity[] AllSortedByNumber() =>
-            FindObjectsByType<PlayerIdentity>(FindObjectsSortMode.None).OrderBy(p => p.Number).ToArray();
+            FindObjectsByType<PlayerIdentity>().OrderBy(p => p.Number).ToArray();
 
         public override void OnStartClient()
         {

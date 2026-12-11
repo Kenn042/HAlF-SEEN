@@ -86,6 +86,10 @@ namespace HalfSeen.Core
         [Header("Code panel")]
         [Tooltip("How long the last entered code stays visible to everyone.")]
         public float panelLogSeconds = 10f;
+        [Tooltip("How long the siren and red lights run after a wrong code (s). The panel is locked meanwhile.")]
+        public float alarmSeconds = 5f;
+        [Tooltip("Seconds the vault door takes to open.")]
+        public float doorOpenSeconds = 1.5f;
 
         [Header("Replay")]
         public bool replayEnabled = true;

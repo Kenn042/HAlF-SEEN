@@ -1,6 +1,7 @@
 using System;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using HalfSeen.Cipher;
 using HalfSeen.Core;
 using HalfSeen.Player;
 using HalfSeen.Roles;
@@ -48,6 +49,7 @@ namespace HalfSeen.Round
         public void ServerBeginRound()
         {
             if (!IsServerInitialized) return;
+            if (CipherWall.Instance != null) CipherWall.Instance.ServerNewCode();
             ServerAssignRoles();
             Enter(RoundPhase.Briefing, config.ActiveBriefingSeconds);
         }
@@ -58,6 +60,7 @@ namespace HalfSeen.Round
             RoleType[] roles = RoleAssigner.Assign(players.Length, random);
             for (int i = 0; i < players.Length; i++) players[i].ServerSetRole(roles[i]);
             Debug.Log("[HALF-SEEN] Roles assigned: " + string.Join(", ", roles));
+            if (CipherWall.Instance != null) CipherWall.Instance.ServerSendCode();
         }
 
         private void Update()
@@ -74,6 +77,14 @@ namespace HalfSeen.Round
 
             if (Phase == RoundPhase.Briefing) Enter(RoundPhase.Heist, config.ActiveRoundSeconds);
             // Heist time-out is handled in Phase 8.
+        }
+
+        /// <summary>Host only: takes time off the heist clock (wrong code alarm).</summary>
+        public void ServerReduceTime(float seconds)
+        {
+            if (!IsServerInitialized || Phase != RoundPhase.Heist) return;
+            phaseEndTime -= seconds;
+            secondsLeft.Value = Mathf.CeilToInt(Mathf.Max(0f, phaseEndTime - Time.time));
         }
 
         private void Enter(RoundPhase next, float seconds)

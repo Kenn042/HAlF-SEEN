@@ -102,3 +102,16 @@ Verified with 3 windows (`-hs-laser`): beams on LaserVisuals (only PRISM renders
 
 ### Test
 Play `Title.unity`, HOST, START. Alone you are ATLAS and see no beams: walk into the laser hall and watch the sparks and the push. Press F2 until you are PRISM to see the beams and use Q.
+
+## Phase 7 - Cipher wall, code panel, alarm
+Created: `Cipher/CipherWall` (host makes a 4-digit code 1000-9999 per round; `ObserversRpc` clears the wall everywhere, then a `TargetRpc` sends the code to the CIPHER player only; text on the CipherUV layer), `Cipher/CodePanel` (any player looking at it types 0-9, Backspace, Enter; the host checks distance, phase and lock-out; right code opens the vault door, synced; wrong code costs `alarmPenaltySeconds` and locks the panel for `alarmSeconds`), `Cipher/AlarmFx` (flashing red lights + generated two-tone siren), `Editor/CipherBuilder`.
+The panel log ("Last code: 0000 by P1 at 2:58 WRONG") shows on the panel and on everyone's HUD for `panelLogSeconds`.
+New BalanceConfig fields: `alarmSeconds` 5, `doorOpenSeconds` 1.5. `RoundManager.ServerReduceTime`. The code is re-sent when roles change (F2).
+`VaultDoor` is now active (blocks the vault until opened). `Build Vault 01` now also rebuilds the loot, lasers, wall and panel, since they hang on its markers. The path check treats the door as open.
+Also replaced deprecated Unity calls (`FindObjectsByType` without sort mode, `RealtimeIndirectEmission`).
+
+Verified with 3 windows (`-hs-code`): only the CIPHER client shows the code (the other clients hold an empty string), a wrong code from ATLAS sounds the alarm and drops the timer by 45 s on all three, a second code inside the lock-out is ignored, CIPHER's right code opens the door on all three, the log appears everywhere, 0 errors. Screenshots in `Docs/phase7/`.
+
+### Test
+Play `Title.unity`, HOST, START. Press F2 until you are CIPHER, go into the side room east of the antechamber and read the code. Walk to the keypad left of the vault door, look at it, type the code, Enter. Try a wrong code first to hear the alarm.
+Removed (with Kenan's OK): the Phase 4 layer test cubes and their materials `LayerTest_LaserVisuals.mat` / `LayerTest_CipherUV.mat`; the real lasers and UV wall replace them.

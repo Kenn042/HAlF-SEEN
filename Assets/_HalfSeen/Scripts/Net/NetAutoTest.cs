@@ -1,6 +1,7 @@
 #if DEVELOPMENT_BUILD
 using System;
 using System.Collections;
+using HalfSeen.Cipher;
 using HalfSeen.Core;
 using HalfSeen.Lasers;
 using HalfSeen.Loot;
@@ -14,6 +15,7 @@ namespace HalfSeen.Net
     /// Unattended network test, development builds only.
     /// "-hs-host 2" hosts and starts once 2 players joined; "-hs-join 127.0.0.1" joins;
     /// "-hs-shot file.png" saves a screenshot two seconds into the heist;
+    /// "-hs-code" runs the code test (a non-CIPHER player types a wrong code, then CIPHER types the right one);
     /// "-hs-laser" runs the laser test (PRISM pings, CIPHER walks into a beam, the host drops the loot into one);
     /// "-hs-carry" runs the loot test (ATLAS lifts, sets down, then rams a wall; others try to lift).
     /// </summary>
@@ -29,6 +31,8 @@ namespace HalfSeen.Net
         private int forceAtlas;
         private bool laserTest;
         private bool laserRunning;
+        private bool codeTest;
+        private bool codeRunning;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
@@ -45,6 +49,7 @@ namespace HalfSeen.Net
             if (shot >= 0) test.shotPath = args[shot + 1];
             test.carryTest = Array.IndexOf(args, "-hs-carry") >= 0;
             test.laserTest = Array.IndexOf(args, "-hs-laser") >= 0;
+            test.codeTest = Array.IndexOf(args, "-hs-code") >= 0;
             int atlas = Array.IndexOf(args, "-hs-atlas");
             if (atlas >= 0) test.forceAtlas = int.Parse(args[atlas + 1]);
             test.StartCoroutine(test.Connect(join >= 0 ? args[join + 1] : null));
@@ -76,6 +81,11 @@ namespace HalfSeen.Net
             }
 
             FirstPersonController me = FirstPersonController.Local;
+            if (codeTest && me != null && heist && !codeRunning && Time.time - heistSince > 1f)
+            {
+                codeRunning = true;
+                StartCoroutine(RunCodeTest(me));
+            }
             if (laserTest && me != null && heist && !laserRunning && Time.time - heistSince > 1f)
             {
                 laserRunning = true;
@@ -90,7 +100,7 @@ namespace HalfSeen.Net
                 }
                 if (me != null && Time.time < sprintUntil) me.Move(new Vector2(0f, 5.5f));
             }
-            else if (me != null && heist && !laserTest && shotPath == null) me.Move(new Vector2(0f, Mathf.Sin(Time.time) * 2f));
+            else if (me != null && heist && !laserTest && !codeTest && shotPath == null) me.Move(new Vector2(0f, Mathf.Sin(Time.time) * 2f));
 
             if (Time.time < nextLog) return;
             nextLog = Time.time + 1f;
@@ -104,7 +114,7 @@ namespace HalfSeen.Net
             }
             FragileLoot loot = FragileLoot.Instance;
             if (loot != null) line += $" loot=${loot.Value:F0} carried={loot.IsCarried} mine={loot.IsOwner} lootPos={loot.transform.position:F2}";
-            foreach (PlayerIdentity p in FindObjectsByType<PlayerIdentity>(FindObjectsSortMode.None))
+            foreach (PlayerIdentity p in FindObjectsByType<PlayerIdentity>())
                 line += $" | P{p.Number}{(p.IsOwner ? "*" : "")} {p.Role} {p.transform.position:F2}";
             Debug.Log(line);
         }
@@ -162,6 +172,54 @@ namespace HalfSeen.Net
             sprintUntil = Time.time + 2f;
             yield return new WaitForSeconds(4f);
             Debug.Log($"[HALF-SEEN] TEST step=rammed carrying={carry.IsCarrying} loot=${loot.Value:F0} pos={loot.transform.position:F2}");
+        }
+
+        private IEnumerator RunCodeTest(FirstPersonController me)
+        {
+            PlayerIdentity identity = me.GetComponent<PlayerIdentity>();
+            CipherWall wall = CipherWall.Instance;
+            CodePanel panel = CodePanel.Instance;
+            RoundManager round = RoundManager.Instance;
+            Debug.Log($"[HALF-SEEN] TEST wall role={identity.Role} shows='{wall.ShownText}' serverCode='{wall.ServerCode}'");
+
+            string basePath = shotPath;
+            shotPath = null;
+            if (basePath != null)
+            {
+                // Each role looks at the UV wall from inside the Cipher room.
+                Teleport(me, new Vector3(13f + (identity.Number - 2) * 1.5f, 0.05f, 40.5f), 0f);
+                me.GetComponent<PlayerLook>().SetPitch(0f);
+                yield return Shot(basePath.Replace(".png", "_wall.png"), 0.8f);
+                yield return new WaitForSeconds(0.3f);
+            }
+
+            // Everyone stands in front of the panel, looking at it (+Z), side by side.
+            float x = 2.2f + (identity.Number - 2) * 0.6f;
+            Teleport(me, new Vector3(x, 0.05f, 42.3f), 0f);
+            me.GetComponent<PlayerLook>().SetPitch(0f);
+            yield return new WaitForSeconds(1f);
+            Debug.Log($"[HALF-SEEN] TEST atPanel={panel.LocalPlayerAtPanel}");
+
+            if (identity.Role == RoleType.Atlas)
+            {
+                Debug.Log($"[HALF-SEEN] TEST timer before wrong code {round.SecondsLeft}");
+                panel.Submit("0000");
+                yield return new WaitForSeconds(0.5f);
+                panel.Submit("0001"); // inside the lock-out: must be ignored
+            }
+            if (basePath != null) yield return Shot(basePath.Replace(".png", "_alarm.png"), 0.3f);
+            yield return new WaitForSeconds(2f);
+            Debug.Log($"[HALF-SEEN] TEST after wrong code: timer={round.SecondsLeft} alarm={panel.AlarmActive} log='{panel.LogLine}'");
+
+            if (identity.Role == RoleType.Cipher)
+            {
+                yield return new WaitForSeconds(4f); // wait for the lock-out to end
+                panel.Submit(wall.ShownText);
+            }
+            else yield return new WaitForSeconds(4f);
+            yield return new WaitForSeconds(3f);
+            Transform door = GameObject.Find("VaultDoor").transform;
+            Debug.Log($"[HALF-SEEN] TEST after right code: doorOpen={panel.DoorOpen} doorY={door.position.y:F2} log='{panel.LogLine}'");
         }
 
         private IEnumerator RunLaserTest(FirstPersonController me)
@@ -240,6 +298,7 @@ namespace HalfSeen.Net
                 RoleType swapped = wanted.Role;
                 wanted.ServerSetRole(RoleType.Atlas);
                 current.ServerSetRole(swapped);
+                if (HalfSeen.Cipher.CipherWall.Instance != null) HalfSeen.Cipher.CipherWall.Instance.ServerSendCode();
                 Debug.Log($"[HALF-SEEN] TEST forced ATLAS to P{forceAtlas}");
             }
             forceAtlas = 0;

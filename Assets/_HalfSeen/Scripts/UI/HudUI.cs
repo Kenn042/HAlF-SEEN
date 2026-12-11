@@ -1,3 +1,4 @@
+using HalfSeen.Cipher;
 using HalfSeen.Core;
 using HalfSeen.Lasers;
 using HalfSeen.Loot;
@@ -29,6 +30,8 @@ namespace HalfSeen.UI
         private TextMeshProUGUI ability;
         private TextMeshProUGUI banner;
         private float bannerUntil;
+        private TextMeshProUGUI panelLog;
+        private TextMeshProUGUI alarmText;
         private FragileLoot watchedLoot;
         private float flashUntil;
         private float hintUntil;
@@ -66,6 +69,13 @@ namespace HalfSeen.UI
             banner.color = new Color(0.4f, 1f, 1f);
             Pin(banner.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -150f));
             LaserPing.PingStarted += ShowPingBanner;
+            panelLog = UiFactory.Label(root, string.Empty, 28f, Vector2.zero, new Vector2(1200f, 44f));
+            panelLog.color = new Color(1f, 0.9f, 0.6f);
+            Pin(panelLog.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -195f));
+            alarmText = UiFactory.Label(root, string.Empty, 52f, Vector2.zero, new Vector2(1400f, 80f));
+            alarmText.color = new Color(1f, 0.15f, 0.1f);
+            alarmText.fontStyle = FontStyles.Bold;
+            Pin(alarmText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 180f));
 
             frame = new[]
             {
@@ -121,7 +131,12 @@ namespace HalfSeen.UI
                 float flash = Mathf.Clamp01((flashUntil - Time.time) / FlashSeconds);
                 lootValue.color = Color.Lerp(Color.white, new Color(1f, 0.2f, 0.2f), loot.IsShattered ? 1f : flash);
             }
-            prompt.text = CarryInteractor.Prompt;
+            CodePanel panel = CodePanel.Instance;
+            prompt.text = panel != null && panel.LocalPlayerAtPanel ? UIText.PanelPrompt : CarryInteractor.Prompt;
+            panelLog.text = panel != null ? panel.LogLine : string.Empty;
+            bool alarmOn = panel != null && panel.AlarmActive;
+            alarmText.gameObject.SetActive(alarmOn);
+            if (alarmOn) alarmText.text = UIText.Alarm(config.alarmPenaltySeconds);
             banner.gameObject.SetActive(Time.time < bannerUntil);
             PlayerIdentity me = PlayerIdentity.Local;
             bool prism = me != null && me.Role == RoleType.Prism;

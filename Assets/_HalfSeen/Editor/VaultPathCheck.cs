@@ -38,6 +38,9 @@ namespace HalfSeen.Editor
         [MenuItem("Tools/HALF-SEEN/Check Vault 01 Paths", priority = 22)]
         public static void Run()
         {
+            // The route assumes the vault door is open.
+            Collider door = GameObject.Find("VaultDoor")?.GetComponent<Collider>();
+            if (door != null) door.enabled = false;
             Physics.SyncTransforms();
             var report = new StringBuilder("[HALF-SEEN] Vault 01 check\n");
             // Sanity check: this line goes through the spawn room's south wall and must be blocked.
@@ -53,6 +56,7 @@ namespace HalfSeen.Editor
             float speed = config != null ? config.walkSpeed : 3.5f;
             report.AppendLine($"Main route {length:F0} m = {length / speed:F0} s of plain walking at {speed} m/s.");
 
+            if (door != null) door.enabled = true;
             if (ok) Debug.Log(report.ToString());
             else Debug.LogError(report.ToString());
         }

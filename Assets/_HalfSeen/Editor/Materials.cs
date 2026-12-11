@@ -22,7 +22,7 @@ namespace HalfSeen.Editor
             if (emission.HasValue)
             {
                 material.EnableKeyword("_EMISSION");
-                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeIndirectEmission;
                 material.SetColor(EmissionColor, emission.Value);
             }
             EditorUtility.SetDirty(material);

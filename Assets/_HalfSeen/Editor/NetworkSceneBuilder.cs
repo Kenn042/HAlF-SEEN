@@ -144,6 +144,7 @@ namespace HalfSeen.Editor
             Set(round.AddComponent<RoundManager>(), "config", config);
             LootBuilder.Build(config);
             LaserBuilder.Build(config);
+            CipherBuilder.Build(config);
 
             var ui = new GameObject("GameUI");
             Set(ui.AddComponent<HudUI>(), "config", config);

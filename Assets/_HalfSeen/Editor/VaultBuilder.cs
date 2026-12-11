@@ -44,6 +44,12 @@ namespace HalfSeen.Editor
 
             var scene = EditorSceneManager.OpenScene(GamePath, OpenSceneMode.Single);
             BuildInto();
+            // Everything placed on the vault's markers must be rebuilt with it.
+            var config = AssetDatabase.LoadAssetAtPath<BalanceConfig>("Assets/_HalfSeen/Config/BalanceConfig.asset");
+            LootBuilder.Build(config);
+            LaserBuilder.Build(config);
+            CipherBuilder.Build(config);
+            NetworkSceneBuilder.AssignSceneIds(scene);
             EditorSceneManager.SaveScene(scene);
             VaultPathCheck.Run();
         }
@@ -66,7 +72,6 @@ namespace HalfSeen.Editor
             BuildProps();
             BuildMarkers();
             BuildLights();
-            BuildLayerTestObjects();
         }
 
         private static void BuildRooms()
@@ -96,10 +101,9 @@ namespace HalfSeen.Editor
             Box("LootPedestalBase", new Vector3(0f, 0.5f, 50f), new Vector3(1.2f, 1f, 1.2f),
                 Materials.Get("Pedestal", new Color(0.9f, 0.9f, 0.92f)));
 
-            // The vault door stays hidden until Phase 7 makes it open and close.
             GameObject door = Box("VaultDoor", new Vector3(0f, 1.5f, 44f), new Vector3(2.4f, 3f, 0.2f),
                 Materials.Get("VaultDoor", new Color(0.12f, 0.2f, 0.42f)));
-            door.SetActive(false);
+            GameObjectUtility.SetStaticEditorFlags(door, 0); // it moves when the code is right
 
             GameObject pad = Box("LiftPad", new Vector3(-12.5f, 0.03f, -5f), new Vector3(4f, 0.06f, 4f),
                 Materials.Get("LiftPad", new Color(1f, 0.8f, 0.2f), emission: new Color(1f, 0.7f, 0.1f)));
@@ -142,27 +146,6 @@ namespace HalfSeen.Editor
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.42f, 0.43f, 0.47f);
-        }
-
-        /// <summary>
-        /// Two cubes on the north wall of the spawn room: red on LaserVisuals (only PRISM sees it),
-        /// blue on CipherUV (only CIPHER sees it). Removed once real lasers and codes exist.
-        /// </summary>
-        private static void BuildLayerTestObjects()
-        {
-            LayerTestCube("LayerTest_LaserVisuals", -2f, GameLayers.LaserVisuals, new Color(1f, 0.15f, 0.15f));
-            LayerTestCube("LayerTest_CipherUV", 2f, GameLayers.CipherUV, new Color(0.2f, 0.45f, 1f));
-        }
-
-        private static void LayerTestCube(string name, float x, int layer, Color color)
-        {
-            GameObject cube = Box(name, new Vector3(x, 1.7f, 3.4f), new Vector3(0.8f, 0.8f, 0.3f),
-                Materials.Get(name, color, emission: color));
-            Object.DestroyImmediate(cube.GetComponent<Collider>());
-            GameObjectUtility.SetStaticEditorFlags(cube, 0);
-            cube.layer = layer;
-            // A shadow would show the hidden object to every role.
-            cube.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         /// <summary>Four walls around a rectangle, leaving the given gaps.</summary>
