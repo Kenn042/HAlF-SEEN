@@ -9,6 +9,7 @@ using FishNet.Object;
 using FishNet.Transporting.Tugboat;
 using HalfSeen.Core;
 using HalfSeen.Net;
+using HalfSeen.Loot;
 using HalfSeen.Player;
 using HalfSeen.Roles;
 using HalfSeen.Round;
@@ -120,6 +121,7 @@ namespace HalfSeen.Editor
             Set(look, "eyeCamera", camera);
             Set(look, "listener", listener);
             root.AddComponent<RoleVision>();
+            Set(root.AddComponent<CarryInteractor>(), "config", config);
 
             foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
                 t.gameObject.layer = GameLayers.Player;
@@ -138,6 +140,7 @@ namespace HalfSeen.Editor
             var round = new GameObject("RoundManager");
             round.AddComponent<NetworkObject>();
             Set(round.AddComponent<RoundManager>(), "config", config);
+            LootBuilder.Build(config);
 
             var ui = new GameObject("GameUI");
             ui.AddComponent<HudUI>();
@@ -230,10 +233,15 @@ namespace HalfSeen.Editor
             return renderer;
         }
 
-        private static void Set(Object target, string field, object value)
+        internal static void Set(Object target, string field, object value)
         {
             var serialized = new SerializedObject(target);
             SerializedProperty property = serialized.FindProperty(field);
+            if (property == null)
+            {
+                Debug.LogError($"[HALF-SEEN] {target.GetType().Name} has no field {field}");
+                return;
+            }
             switch (value)
             {
                 case bool b: property.boolValue = b; break;

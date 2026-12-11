@@ -1,4 +1,5 @@
 using HalfSeen.Core;
+using HalfSeen.Loot;
 using HalfSeen.Player;
 using HalfSeen.Round;
 using TMPro;
@@ -12,11 +13,19 @@ namespace HalfSeen.UI
     {
         private const float FrameWidth = 6f;
         private const float FrameAlpha = 0.45f;
+        private const float FlashSeconds = 0.5f;
+        private const float HintSeconds = 2f;
 
         private RectTransform root;
         private Image badge;
         private TextMeshProUGUI roleName;
         private TextMeshProUGUI timer;
+        private TextMeshProUGUI lootValue;
+        private TextMeshProUGUI prompt;
+        private TextMeshProUGUI hint;
+        private FragileLoot watchedLoot;
+        private float flashUntil;
+        private float hintUntil;
         private Image[] frame;
         private RoleType shownRole = (RoleType)(-1);
 
@@ -36,11 +45,64 @@ namespace HalfSeen.UI
             timerRect.anchorMin = timerRect.anchorMax = timerRect.pivot = new Vector2(0.5f, 1f);
             timerRect.anchoredPosition = new Vector2(0f, -30f);
 
+            lootValue = UiFactory.Label(root, string.Empty, 34f, Vector2.zero, new Vector2(700f, 50f));
+            Pin(lootValue.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -95f));
+            prompt = UiFactory.Label(root, string.Empty, 30f, Vector2.zero, new Vector2(1200f, 50f));
+            Pin(prompt.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 160f));
+            hint = UiFactory.Label(root, string.Empty, 36f, Vector2.zero, new Vector2(1200f, 60f));
+            hint.color = new Color(1f, 0.85f, 0.3f);
+            Pin(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 220f));
+            CarryInteractor.RefusedNotAtlas += ShowNotAtlasHint;
+
             frame = new[]
             {
                 Edge(new Vector2(0f, 1f), new Vector2(1f, 1f)), Edge(new Vector2(0f, 0f), new Vector2(1f, 0f)),
                 Edge(new Vector2(0f, 0f), new Vector2(0f, 1f)), Edge(new Vector2(1f, 0f), new Vector2(1f, 1f))
             };
+        }
+
+        private void OnDestroy()
+        {
+            CarryInteractor.RefusedNotAtlas -= ShowNotAtlasHint;
+            if (watchedLoot != null) watchedLoot.ValueChanged -= OnLootValueChanged;
+        }
+
+        private static void Pin(RectTransform rect, Vector2 anchor, Vector2 position)
+        {
+            rect.anchorMin = rect.anchorMax = rect.pivot = anchor;
+            rect.anchoredPosition = position;
+        }
+
+        private void ShowNotAtlasHint()
+        {
+            hint.text = UIText.OnlyAtlasCanCarry;
+            hintUntil = Time.time + HintSeconds;
+        }
+
+        private void OnLootValueChanged(float previous, float next)
+        {
+            if (next < previous) flashUntil = Time.time + FlashSeconds;
+        }
+
+        private void UpdateLoot()
+        {
+            FragileLoot loot = FragileLoot.Instance;
+            if (loot != watchedLoot)
+            {
+                if (watchedLoot != null) watchedLoot.ValueChanged -= OnLootValueChanged;
+                watchedLoot = loot;
+                if (loot != null) loot.ValueChanged += OnLootValueChanged;
+            }
+
+            lootValue.gameObject.SetActive(loot != null);
+            if (loot != null)
+            {
+                lootValue.text = loot.IsShattered ? UIText.LootShattered : UIText.LootValue(loot.Value, loot.Fraction);
+                float flash = Mathf.Clamp01((flashUntil - Time.time) / FlashSeconds);
+                lootValue.color = Color.Lerp(Color.white, new Color(1f, 0.2f, 0.2f), loot.IsShattered ? 1f : flash);
+            }
+            prompt.text = CarryInteractor.Prompt;
+            hint.gameObject.SetActive(Time.time < hintUntil);
         }
 
         private Image Edge(Vector2 min, Vector2 max)
@@ -61,6 +123,7 @@ namespace HalfSeen.UI
             if (!show) return;
 
             timer.text = UIText.TimeLeft(round.SecondsLeft);
+            UpdateLoot();
             if (me.Role == shownRole) return;
 
             shownRole = me.Role;

@@ -73,3 +73,16 @@ Verified with 3 windows on one PC (`-hs-host 3`, `-hs-join 127.0.0.1`, `-hs-shot
 
 ### Test
 Play `Title.unity` in the Editor, HOST, START: the briefing shows your role for 20 s (demo mode), then the HUD. Press F2 to get another role and look at the two cubes on the wall ahead.
+
+## Phase 5 - Fragile loot and carrying
+Created: `Loot/FragileLoot` (scene NetworkObject on the vault pedestal; synced value and shattered flag; host clamps and applies damage), `Loot/CrackVisuals` (clean / cracked / red glow / shards, dark mark at each hit point), `Loot/CarryInteractor` (on the player; E to pick up or drop, PD spring exactly as 7.1), `Editor/LootBuilder` (built by `Create Network Scenes`).
+New BalanceConfig fields: `interactRange` 2.5 m, `carryBreakDistance` 3 m (loot stuck behind a wall drops), `carryAngularDamping` 6, `lootMass` 1 kg, `lootFragility` 1.
+Ownership: pick-up asks the host, which checks role ATLAS, heist phase and distance, then `GiveOwnership`. Drop sends the current velocity and `RemoveOwnership` (host simulates again). NetworkTransform runs in Rigidbody mode, so FishNet makes the body kinematic everywhere except on the simulating machine. `PreventDespawnOnDisconnect` keeps the loot if ATLAS leaves.
+HUD: `LOOT $value (percent)` under the timer, red flash on every drop, "E Pick up" / "E Drop" prompt, "Only ATLAS can carry this." for others.
+Gentle set-down = look down, then press E: the loot is then only a few cm above the floor.
+
+Verified with 3 windows (`-hs-carry`, and `-hs-atlas 2` so a joining client is ATLAS): PRISM and CIPHER are refused with the hint; ATLAS lifts the loot ($25,000), sets it down gently ($25,000), lifts it again and runs into a wall at 5.5-5.7 m/s (about -$4,500); all three windows show the same value and position; 0 errors. Both with ATLAS as host and as a joining client.
+Not verified automatically: jitter while carrying (needs eyes) and the shatter at $0.
+
+### Test
+Play `Title.unity`, HOST, START (alone you are ATLAS). Walk to the vault, look at the gold cube, E. Carry it, bump it into a wall and watch the value drop. Look down and E to set it down.

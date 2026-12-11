@@ -49,6 +49,16 @@ namespace HalfSeen.Core
         public float maxCarryForce = 900f;
         [Tooltip("Distance in front of ATLAS (m).")]
         public float carryDistance = 1.6f;
+        [Tooltip("How close ATLAS must be to pick the loot up (m).")]
+        public float interactRange = 2.5f;
+        [Tooltip("The loot is dropped if it gets stuck this far from where ATLAS holds it (m).")]
+        public float carryBreakDistance = 3f;
+        [Tooltip("Stops the loot spinning while carried.")]
+        public float carryAngularDamping = 6f;
+        [Tooltip("Loot mass (kg). kP and kD are tuned for 1.")]
+        public float lootMass = 1f;
+        [Tooltip("How fragile the loot is. Multiplies impact damage.")]
+        public float lootFragility = 1f;
 
         [Header("Lasers")]
         public float laserKnockback = 4f;

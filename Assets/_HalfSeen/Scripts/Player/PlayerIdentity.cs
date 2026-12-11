@@ -44,6 +44,14 @@ namespace HalfSeen.Player
         /// <summary>Server only.</summary>
         public void ServerSetRole(RoleType value) => role.Value = value;
 
+        /// <summary>The player owned by this connection, or null.</summary>
+        public static PlayerIdentity ForConnection(FishNet.Connection.NetworkConnection connection)
+        {
+            foreach (PlayerIdentity player in FindObjectsByType<PlayerIdentity>(FindObjectsSortMode.None))
+                if (player.Owner == connection) return player;
+            return null;
+        }
+
         public static PlayerIdentity[] AllSortedByNumber() =>
             FindObjectsByType<PlayerIdentity>(FindObjectsSortMode.None).OrderBy(p => p.Number).ToArray();
 

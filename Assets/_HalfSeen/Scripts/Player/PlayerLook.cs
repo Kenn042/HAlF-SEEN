@@ -26,6 +26,9 @@ namespace HalfSeen.Player
         public Transform Eye => eye;
         public Camera EyeCamera => eyeCamera;
 
+        /// <summary>Owner only. Used by the automatic test.</summary>
+        public void SetPitch(float value) => pitch = Mathf.Clamp(value, -MaxPitch, MaxPitch);
+
         public override void OnStartClient()
         {
             if (!IsOwner) return;

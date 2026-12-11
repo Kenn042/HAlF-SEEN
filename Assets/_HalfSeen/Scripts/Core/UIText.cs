@@ -11,6 +11,11 @@ namespace HalfSeen.Core
         public const string RoleAtlas = "ATLAS";
 
         public const string OnlyAtlasCanCarry = "Only ATLAS can carry this.";
+        public const string PickUpLoot = "E  Pick up the loot";
+        public const string DropLoot = "E  Drop  (look down first to set it down gently)";
+        public const string LootShattered = "The loot shattered!";
+        public static string LootValue(float dollars, float fraction) =>
+            $"LOOT  ${dollars:N0}  ({fraction * 100f:F0}%)";
 
         public const string Host = "HOST";
         public const string Join = "JOIN";
@@ -59,7 +64,7 @@ namespace HalfSeen.Core
             {
                 case RoleType.Prism: return move + "\nQ  Laser Ping: shows every laser to everyone for a few seconds";
                 case RoleType.Cipher: return move + "\nE  use the code panel by the vault door";
-                case RoleType.Atlas: return move + "\nE  pick up / drop the loot, and use the lift";
+                case RoleType.Atlas: return move + "\nE  pick up / drop the loot (look down to set it down gently), and use the lift";
                 default: return move;
             }
         }
