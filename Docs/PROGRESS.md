@@ -7,7 +7,7 @@
 | [x] | 3. Greybox Vault 01 | |
 | [x] | 4. Roles and per-role vision | |
 | [x] | 5. Fragile loot and carrying | |
-| [ ] | 6. Lasers and Laser Ping | |
+| [x] | 6. Lasers and Laser Ping | |
 | [ ] | 7. Cipher wall, code panel, alarm | |
 | [ ] | 8. Round manager, lift, Double Agent, vote, outcome, tests | |
 | [ ] | 9. Split-screen replay | |

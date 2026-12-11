@@ -23,6 +23,7 @@ namespace HalfSeen.Player
         private CharacterController controller;
         private bool localCrouch;
         private float verticalSpeed;
+        private Vector3 knockback;
 
         /// <summary>The player controlled on this machine, if any.</summary>
         public static FirstPersonController Local { get; private set; }
@@ -79,9 +80,18 @@ namespace HalfSeen.Player
         public void Move(Vector2 velocity)
         {
             verticalSpeed = controller.isGrounded ? GroundStick : verticalSpeed + config.gravity * Time.deltaTime;
-            Vector3 world = transform.TransformDirection(velocity.x, 0f, velocity.y);
+            Vector3 world = transform.TransformDirection(velocity.x, 0f, velocity.y) + knockback;
+            knockback *= Mathf.Exp(-config.knockbackDecay * Time.deltaTime);
+            if (knockback.sqrMagnitude < 0.01f) knockback = Vector3.zero;
             world.y = verticalSpeed;
             controller.Move(world * Time.deltaTime);
+        }
+
+        /// <summary>Owner only: a push in m/s that fades out.</summary>
+        public void AddKnockback(Vector3 velocity)
+        {
+            velocity.y = 0f;
+            knockback += velocity;
         }
 
         private void SetCrouch(bool wanted)

@@ -2,6 +2,7 @@
 using System;
 using System.Collections;
 using HalfSeen.Core;
+using HalfSeen.Lasers;
 using HalfSeen.Loot;
 using HalfSeen.Player;
 using HalfSeen.Round;
@@ -13,6 +14,7 @@ namespace HalfSeen.Net
     /// Unattended network test, development builds only.
     /// "-hs-host 2" hosts and starts once 2 players joined; "-hs-join 127.0.0.1" joins;
     /// "-hs-shot file.png" saves a screenshot two seconds into the heist;
+    /// "-hs-laser" runs the laser test (PRISM pings, CIPHER walks into a beam, the host drops the loot into one);
     /// "-hs-carry" runs the loot test (ATLAS lifts, sets down, then rams a wall; others try to lift).
     /// </summary>
     public class NetAutoTest : MonoBehaviour
@@ -25,6 +27,8 @@ namespace HalfSeen.Net
         private bool carryRunning;
         private float sprintUntil;
         private int forceAtlas;
+        private bool laserTest;
+        private bool laserRunning;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
@@ -40,6 +44,7 @@ namespace HalfSeen.Net
             int shot = Array.IndexOf(args, "-hs-shot");
             if (shot >= 0) test.shotPath = args[shot + 1];
             test.carryTest = Array.IndexOf(args, "-hs-carry") >= 0;
+            test.laserTest = Array.IndexOf(args, "-hs-laser") >= 0;
             int atlas = Array.IndexOf(args, "-hs-atlas");
             if (atlas >= 0) test.forceAtlas = int.Parse(args[atlas + 1]);
             test.StartCoroutine(test.Connect(join >= 0 ? args[join + 1] : null));
@@ -63,7 +68,7 @@ namespace HalfSeen.Net
                 ForceAtlas();
             bool heist = round != null && round.Phase == RoundPhase.Heist;
             if (heist && heistSince < 0f) heistSince = Time.time;
-            if (shotPath != null && heist && Time.time - heistSince > 2f)
+            if (shotPath != null && !laserTest && heist && Time.time - heistSince > 2f)
             {
                 ScreenCapture.CaptureScreenshot(shotPath);
                 Debug.Log("[HALF-SEEN] TEST screenshot " + shotPath);
@@ -71,6 +76,11 @@ namespace HalfSeen.Net
             }
 
             FirstPersonController me = FirstPersonController.Local;
+            if (laserTest && me != null && heist && !laserRunning && Time.time - heistSince > 1f)
+            {
+                laserRunning = true;
+                StartCoroutine(RunLaserTest(me));
+            }
             if (carryTest)
             {
                 if (me != null && heist && !carryRunning && Time.time - heistSince > 1f)
@@ -80,7 +90,7 @@ namespace HalfSeen.Net
                 }
                 if (me != null && Time.time < sprintUntil) me.Move(new Vector2(0f, 5.5f));
             }
-            else if (me != null && heist && shotPath == null) me.Move(new Vector2(0f, Mathf.Sin(Time.time) * 2f));
+            else if (me != null && heist && !laserTest && shotPath == null) me.Move(new Vector2(0f, Mathf.Sin(Time.time) * 2f));
 
             if (Time.time < nextLog) return;
             nextLog = Time.time + 1f;
@@ -152,6 +162,70 @@ namespace HalfSeen.Net
             sprintUntil = Time.time + 2f;
             yield return new WaitForSeconds(4f);
             Debug.Log($"[HALF-SEEN] TEST step=rammed carrying={carry.IsCarrying} loot=${loot.Value:F0} pos={loot.transform.position:F2}");
+        }
+
+        private IEnumerator RunLaserTest(FirstPersonController me)
+        {
+            PlayerIdentity identity = me.GetComponent<PlayerIdentity>();
+            foreach (LaserEmitter laser in LaserEmitter.All)
+            {
+                var beam = laser.transform.Find("Beam");
+                Debug.Log($"[HALF-SEEN] TEST laser {laser.name} beamLayer={LayerMask.LayerToName(beam.gameObject.layer)} " +
+                          $"end={laser.BeamEnd:F2} blockedBy={laser.BlockedBy}");
+            }
+
+            if (identity.Role != RoleType.Cipher && shotPath != null)
+            {
+                // Watch the laser hall from its south end, before and during the ping.
+                Teleport(me, new Vector3(identity.Role == RoleType.Prism ? 1f : -1f, 0.05f, 12.5f), 0f);
+                string basePath = shotPath;
+                shotPath = null;
+                LaserPing.PingStarted += _ => StartCoroutine(Shot(basePath.Replace(".png", "_ping.png"), 0.5f));
+                yield return Shot(basePath.Replace(".png", "_before.png"), 0.6f);
+            }
+
+            if (identity.Role == RoleType.Prism)
+            {
+                yield return new WaitForSeconds(1f);
+                me.GetComponent<LaserPing>().Request();
+                yield return new WaitForSeconds(1f);
+                me.GetComponent<LaserPing>().Request(); // must be refused: still cooling down
+            }
+            else if (identity.Role == RoleType.Cipher)
+            {
+                Teleport(me, new Vector3(2f, 0.05f, 15.5f), 0f);
+                yield return new WaitForSeconds(0.5f);
+                Vector3 before = me.transform.position;
+                for (float t = 0f; t < 0.6f; t += Time.deltaTime)
+                {
+                    me.Move(new Vector2(0f, 2f)); // walk into the 1.4 m beam at z = 16.5
+                    yield return null;
+                }
+                yield return new WaitForSeconds(1f);
+                Debug.Log($"[HALF-SEEN] TEST cipher walked from {before:F2} to {me.transform.position:F2}");
+            }
+
+            // The host drops the loot through laser 01 (well clear of Cipher).
+            FragileLoot loot = FragileLoot.Instance;
+            if (loot != null && loot.IsServerInitialized)
+            {
+                yield return new WaitForSeconds(3f);
+                Debug.Log($"[HALF-SEEN] TEST loot before laser ${loot.Value:F0}");
+                loot.Body.position = new Vector3(-2f, 1.45f, 16.5f);
+                loot.Body.linearVelocity = Vector3.zero;
+                yield return new WaitForSeconds(2f);
+                Debug.Log($"[HALF-SEEN] TEST loot after laser ${loot.Value:F0}");
+            }
+            yield return new WaitForSeconds(2f);
+            foreach (LaserEmitter laser in LaserEmitter.All)
+                Debug.Log($"[HALF-SEEN] TEST laser {laser.name} at {laser.transform.position:F2}");
+        }
+
+        private static IEnumerator Shot(string path, float delay)
+        {
+            yield return new WaitForSeconds(delay);
+            ScreenCapture.CaptureScreenshot(path);
+            Debug.Log("[HALF-SEEN] TEST screenshot " + path);
         }
 
         /// <summary>Host only: swaps roles so player number forceAtlas is ATLAS.</summary>

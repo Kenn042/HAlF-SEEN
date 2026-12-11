@@ -1,4 +1,5 @@
 using HalfSeen.Core;
+using HalfSeen.Lasers;
 using HalfSeen.Loot;
 using HalfSeen.Player;
 using HalfSeen.Round;
@@ -16,6 +17,8 @@ namespace HalfSeen.UI
         private const float FlashSeconds = 0.5f;
         private const float HintSeconds = 2f;
 
+        [SerializeField] private BalanceConfig config;
+
         private RectTransform root;
         private Image badge;
         private TextMeshProUGUI roleName;
@@ -23,6 +26,9 @@ namespace HalfSeen.UI
         private TextMeshProUGUI lootValue;
         private TextMeshProUGUI prompt;
         private TextMeshProUGUI hint;
+        private TextMeshProUGUI ability;
+        private TextMeshProUGUI banner;
+        private float bannerUntil;
         private FragileLoot watchedLoot;
         private float flashUntil;
         private float hintUntil;
@@ -53,6 +59,13 @@ namespace HalfSeen.UI
             hint.color = new Color(1f, 0.85f, 0.3f);
             Pin(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 220f));
             CarryInteractor.RefusedNotAtlas += ShowNotAtlasHint;
+            ability = UiFactory.Label(root, string.Empty, 30f, Vector2.zero, new Vector2(500f, 50f));
+            ability.alignment = TextAlignmentOptions.Left;
+            Pin(ability.rectTransform, new Vector2(0f, 0f), new Vector2(30f, 30f));
+            banner = UiFactory.Label(root, string.Empty, 34f, Vector2.zero, new Vector2(1400f, 50f));
+            banner.color = new Color(0.4f, 1f, 1f);
+            Pin(banner.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -150f));
+            LaserPing.PingStarted += ShowPingBanner;
 
             frame = new[]
             {
@@ -64,6 +77,7 @@ namespace HalfSeen.UI
         private void OnDestroy()
         {
             CarryInteractor.RefusedNotAtlas -= ShowNotAtlasHint;
+            LaserPing.PingStarted -= ShowPingBanner;
             if (watchedLoot != null) watchedLoot.ValueChanged -= OnLootValueChanged;
         }
 
@@ -77,6 +91,12 @@ namespace HalfSeen.UI
         {
             hint.text = UIText.OnlyAtlasCanCarry;
             hintUntil = Time.time + HintSeconds;
+        }
+
+        private void ShowPingBanner(int player)
+        {
+            banner.text = UIText.PingBy(player);
+            bannerUntil = Time.time + config.pingDuration;
         }
 
         private void OnLootValueChanged(float previous, float next)
@@ -102,6 +122,12 @@ namespace HalfSeen.UI
                 lootValue.color = Color.Lerp(Color.white, new Color(1f, 0.2f, 0.2f), loot.IsShattered ? 1f : flash);
             }
             prompt.text = CarryInteractor.Prompt;
+            banner.gameObject.SetActive(Time.time < bannerUntil);
+            PlayerIdentity me = PlayerIdentity.Local;
+            bool prism = me != null && me.Role == RoleType.Prism;
+            ability.gameObject.SetActive(prism);
+            if (prism)
+                ability.text = LaserPing.LocalCooldownLeft > 0f ? UIText.PingCooldown(LaserPing.LocalCooldownLeft) : UIText.PingReady;
             hint.gameObject.SetActive(Time.time < hintUntil);
         }
 

@@ -90,6 +90,9 @@ namespace HalfSeen.Editor
 
         private static void BuildProps()
         {
+            // Blocks the third laser, leaving a gap on the east side of the laser hall.
+            Box("LaserPillar", new Vector3(-0.5f, WallHeight * 0.5f, 25.5f), new Vector3(1.2f, WallHeight, 1f), wallMaterial);
+
             Box("LootPedestalBase", new Vector3(0f, 0.5f, 50f), new Vector3(1.2f, 1f, 1.2f),
                 Materials.Get("Pedestal", new Color(0.9f, 0.9f, 0.92f)));
 

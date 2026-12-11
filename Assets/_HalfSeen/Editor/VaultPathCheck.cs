@@ -18,7 +18,8 @@ namespace HalfSeen.Editor
 
         private static readonly Vector2[] MainRoute =
         {
-            new Vector2(0f, -1.5f), new Vector2(0f, 4f), new Vector2(0f, 12f), new Vector2(0f, 36f),
+            new Vector2(0f, -1.5f), new Vector2(0f, 4f), new Vector2(0f, 12f), new Vector2(0f, 21f),
+            new Vector2(2f, 23f), new Vector2(2f, 28f), new Vector2(0f, 30f), new Vector2(0f, 36f),
             new Vector2(0f, 44f), new Vector2(0f, 48.3f), new Vector2(-2.5f, 48.3f), new Vector2(-2.5f, 51f),
             new Vector2(-6f, 51f), new Vector2(-12.6f, 51f), new Vector2(-12.6f, -2f), new Vector2(-12.5f, -5f)
         };

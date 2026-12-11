@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace HalfSeen.Core
 {
     /// <summary>All player-facing text. Keep every UI string here so it can be localised later.</summary>
@@ -14,6 +16,9 @@ namespace HalfSeen.Core
         public const string PickUpLoot = "E  Pick up the loot";
         public const string DropLoot = "E  Drop  (look down first to set it down gently)";
         public const string LootShattered = "The loot shattered!";
+        public const string PingReady = "Q  Laser Ping  ready";
+        public static string PingCooldown(float seconds) => $"Q  Laser Ping  {Mathf.CeilToInt(seconds)} s";
+        public static string PingBy(int player) => $"LASER PING by P{player}: everyone sees the lasers";
         public static string LootValue(float dollars, float fraction) =>
             $"LOOT  ${dollars:N0}  ({fraction * 100f:F0}%)";
 

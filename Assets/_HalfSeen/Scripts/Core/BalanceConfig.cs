@@ -66,6 +66,12 @@ namespace HalfSeen.Core
         public float laserPenaltyValue = 1500f;
         public float pingDuration = 3f;
         public float pingCooldown = 10f;
+        [Tooltip("Seconds before the same laser can punish again.")]
+        public float laserHitCooldown = 1f;
+        [Tooltip("Longest beam (m).")]
+        public float laserMaxLength = 12f;
+        [Tooltip("How fast a knockback fades (1/s).")]
+        public float knockbackDecay = 6f;
 
         [Header("Player movement")]
         public float walkSpeed = 3.5f;

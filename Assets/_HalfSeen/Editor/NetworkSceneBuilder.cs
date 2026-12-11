@@ -9,6 +9,7 @@ using FishNet.Object;
 using FishNet.Transporting.Tugboat;
 using HalfSeen.Core;
 using HalfSeen.Net;
+using HalfSeen.Lasers;
 using HalfSeen.Loot;
 using HalfSeen.Player;
 using HalfSeen.Roles;
@@ -122,6 +123,7 @@ namespace HalfSeen.Editor
             Set(look, "listener", listener);
             root.AddComponent<RoleVision>();
             Set(root.AddComponent<CarryInteractor>(), "config", config);
+            Set(root.AddComponent<LaserPing>(), "config", config);
 
             foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
                 t.gameObject.layer = GameLayers.Player;
@@ -141,9 +143,10 @@ namespace HalfSeen.Editor
             round.AddComponent<NetworkObject>();
             Set(round.AddComponent<RoundManager>(), "config", config);
             LootBuilder.Build(config);
+            LaserBuilder.Build(config);
 
             var ui = new GameObject("GameUI");
-            ui.AddComponent<HudUI>();
+            Set(ui.AddComponent<HudUI>(), "config", config);
             ui.AddComponent<BriefingUI>();
             EditorSceneManager.SaveScene(scene, GamePath);
             AssignSceneIds(scene);
@@ -187,7 +190,7 @@ namespace HalfSeen.Editor
         /// Scene NetworkObjects need a scene id. FishNet sets it in OnValidate, which does not run in
         /// batchmode, so call FishNet's own (internal) generator directly.
         /// </summary>
-        private static void AssignSceneIds(UnityEngine.SceneManagement.Scene scene)
+        internal static void AssignSceneIds(UnityEngine.SceneManagement.Scene scene)
         {
             var method = typeof(NetworkObject).GetMethod("CreateSceneId",
                 System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
@@ -246,6 +249,8 @@ namespace HalfSeen.Editor
             {
                 case bool b: property.boolValue = b; break;
                 case int i: property.intValue = i; break;
+                case float f: property.floatValue = f; break;
+                case Vector3 v: property.vector3Value = v; break;
                 case Object o: property.objectReferenceValue = o; break;
             }
             serialized.ApplyModifiedPropertiesWithoutUndo();

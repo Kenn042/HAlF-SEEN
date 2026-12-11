@@ -145,9 +145,13 @@ namespace HalfSeen.Loot
             if (!IsServerInitialized || shattered.Value) return;
             damage = Mathf.Clamp(damage, 0f, config.maxDamagePerHit);
             if (damage <= 0f) return;
+            ServerSubtract(damage, localPoint, localNormal, $"impact {speed:F1} m/s");
+        }
 
-            value.Value = Mathf.Max(0f, value.Value - damage);
-            Debug.Log($"[HALF-SEEN] Loot hit at {speed:F1} m/s: -${damage:F0}, now ${value.Value:F0}");
+        private void ServerSubtract(float amount, Vector3 localPoint, Vector3 localNormal, string reason)
+        {
+            value.Value = Mathf.Max(0f, value.Value - amount);
+            Debug.Log($"[HALF-SEEN] Loot {reason}: -${amount:F0}, now ${value.Value:F0}");
             ObserversShowCrack(localPoint, localNormal);
 
             if (value.Value > 0f) return;
@@ -156,6 +160,23 @@ namespace HalfSeen.Loot
             ObserversShatter();
             Debug.Log("[HALF-SEEN] Loot shattered");
             // Phase 8 ends the round with V = 0 here.
+        }
+
+        /// <summary>Server only: a fixed penalty, e.g. a laser hit. The point is in world space.</summary>
+        public void ServerApplyPenalty(float amount, Vector3 worldPoint, string reason)
+        {
+            if (!IsServerInitialized || shattered.Value || amount <= 0f) return;
+            Vector3 localPoint = transform.InverseTransformPoint(ClosestSurfacePoint(worldPoint));
+            ServerSubtract(amount, localPoint, -localPoint.normalized, reason);
+        }
+
+        private Vector3 ClosestSurfacePoint(Vector3 worldPoint)
+        {
+            Vector3 point = Collider.ClosestPoint(worldPoint);
+            // ClosestPoint returns the point itself when it is inside; push it out to the surface.
+            if ((point - worldPoint).sqrMagnitude > 0.0001f) return point;
+            Vector3 fromCenter = worldPoint - transform.position;
+            return Collider.ClosestPoint(transform.position + fromCenter.normalized * 2f);
         }
 
         [ObserversRpc]

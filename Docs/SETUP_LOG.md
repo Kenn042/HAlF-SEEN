@@ -86,3 +86,19 @@ Not verified automatically: jitter while carrying (needs eyes) and the shatter a
 
 ### Test
 Play `Title.unity`, HOST, START (alone you are ATLAS). Walk to the vault, look at the gold cube, E. Carry it, bump it into a wall and watch the value drop. Look down and E to set it down.
+
+## Phase 6 - Lasers and Laser Ping
+Created: `Lasers/LaserEmitter` (host moves and raycasts every FixedUpdate with `GameLayers.LaserHitMask`; walls stop the beam; per-laser `laserHitCooldown`), `Lasers/LaserHitFx` (spark particles + a zap sound generated in code, for everyone), `Lasers/LaserPing` (PRISM, Q; host checks role and cooldown; outlines on the Default layer for everyone), `Editor/LaserBuilder` (`Tools > HALF-SEEN > Place Lasers`, also run by `Create Network Scenes`).
+New BalanceConfig fields: `laserHitCooldown` 1 s, `laserMaxLength` 12 m, `knockbackDecay` 6/s. `FirstPersonController.AddKnockback`, `FragileLoot.ServerApplyPenalty`. Vault 01 got a `LaserPillar` in the laser hall; the path check goes around it.
+The four lasers (beam along +X across the hall):
+- 01 static at 1.4 m: crouch under it (ATLAS must lower the loot too).
+- 02 at 1.3 m, sweeps 3.5 m along the hall every 5 s: crouch, or walk behind it.
+- 03 static at 0.9 m: the pillar blocks its west half; pass on the east side.
+- 04 rises from 0.3 m to 1.9 m every 4 s: pass while it is high.
+The laser housings on the wall are visible to everyone, the beams only to PRISM.
+Penalty: $1,500 when the beam hits the loot or the player carrying it; any player hit is pushed back across the beam. The layer test cubes from Phase 4 are still in the spawn room.
+
+Verified with 3 windows (`-hs-laser`): beams on LaserVisuals (only PRISM renders them), laser 03 ends at the pillar and the others at the east wall, CIPHER walking into laser 01 is hit once and pushed back, the loot dropped through laser 01 loses $1,500 (then the fall damage), sparks logged on all three machines, the ping shows the outlines on every machine and a second Q inside the cooldown is refused, 0 errors. Screenshots in `Docs/phase6/`.
+
+### Test
+Play `Title.unity`, HOST, START. Alone you are ATLAS and see no beams: walk into the laser hall and watch the sparks and the push. Press F2 until you are PRISM to see the beams and use Q.
