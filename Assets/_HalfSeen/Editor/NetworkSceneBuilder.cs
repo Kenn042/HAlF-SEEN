@@ -1,0 +1,233 @@
+using System.Linq;
+using FishNet.Component.Transforming;
+using FishNet.Managing;
+using FishNet.Managing.Object;
+using FishNet.Managing.Transporting;
+using FishNet.Object;
+using FishNet.Transporting.Tugboat;
+using HalfSeen.Core;
+using HalfSeen.Net;
+using HalfSeen.Player;
+using HalfSeen.UI;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+
+namespace HalfSeen.Editor
+{
+    /// <summary>Builds the player prefab and the Title and Game scenes.</summary>
+    public static class NetworkSceneBuilder
+    {
+        private const string Root = "Assets/_HalfSeen/";
+        private const string ConfigPath = Root + "Config/BalanceConfig.asset";
+        private const string PlayerPath = Root + "Prefabs/Player.prefab";
+        private const string TitlePath = Root + "Scenes/Title.unity";
+        private const string GamePath = Root + "Scenes/Game.unity";
+        private const string SpawnablesPath = "Assets/DefaultPrefabObjects.asset";
+        private const string BuildPath = "Builds/HALF-SEEN/HALF-SEEN.exe";
+
+        [MenuItem("Tools/HALF-SEEN/Create Network Scenes", priority = 20)]
+        public static void CreateNetworkScenes()
+        {
+            if (System.IO.File.Exists(GamePath) && !Application.isBatchMode &&
+                !EditorUtility.DisplayDialog("HALF-SEEN", "This rebuilds the Title and Game scenes and the Player prefab. Hand edits in them are lost.", "Rebuild", "Cancel"))
+                return;
+
+            HalfSeenSetupMenu.SetupLayers();
+            HalfSeenSetupMenu.CreateBalanceConfig();
+            var config = AssetDatabase.LoadAssetAtPath<BalanceConfig>(ConfigPath);
+
+            NetworkObject player = CreatePlayerPrefab(config);
+            CreateGameScene();
+            CreateTitleScene(config, player);
+
+            EditorBuildSettings.scenes = new[]
+            {
+                new EditorBuildSettingsScene(TitlePath, true),
+                new EditorBuildSettingsScene(GamePath, true)
+            };
+            AssetDatabase.SaveAssets();
+            Debug.Log("[HALF-SEEN] Create Network Scenes finished.");
+        }
+
+        [MenuItem("Tools/HALF-SEEN/Build Windows (Development)", priority = 40)]
+        public static void BuildDevelopment()
+        {
+            PlayerSettings.runInBackground = true;
+            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+            PlayerSettings.defaultScreenWidth = 1280;
+            PlayerSettings.defaultScreenHeight = 720;
+            PlayerSettings.resizableWindow = true;
+
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
+                locationPathName = BuildPath,
+                target = BuildTarget.StandaloneWindows64,
+                options = BuildOptions.Development
+            });
+            bool ok = report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded;
+            Debug.Log($"[HALF-SEEN] Build {report.summary.result}: {BuildPath}");
+            if (!ok && Application.isBatchMode) EditorApplication.Exit(1);
+        }
+
+        private static NetworkObject CreatePlayerPrefab(BalanceConfig config)
+        {
+            var root = new GameObject("Player");
+            var controller = root.AddComponent<CharacterController>();
+            controller.height = config.standHeight;
+            controller.center = Vector3.up * (config.standHeight * 0.5f);
+            controller.radius = 0.35f;
+
+            Transform visuals = Child(root.transform, "Visuals", Vector3.zero);
+            Renderer body = Shape(visuals, PrimitiveType.Capsule, "Body", new Vector3(0f, 0.7f, 0f), 0.7f,
+                Material("PlayerBody", new Color(0.3f, 0.33f, 0.4f)));
+            Renderer head = Shape(visuals, PrimitiveType.Sphere, "Head", new Vector3(0f, 1.58f, 0f), 0.44f,
+                Material("PlayerHead", Color.white));
+
+            Transform eye = Child(root.transform, "Eye", Vector3.up * (config.standHeight - 0.15f));
+            var camera = eye.gameObject.AddComponent<Camera>();
+            camera.nearClipPlane = 0.05f;
+            camera.fieldOfView = 75f;
+            camera.enabled = false;
+            camera.GetUniversalAdditionalCameraData();
+            var listener = eye.gameObject.AddComponent<AudioListener>();
+            listener.enabled = false;
+
+            root.AddComponent<NetworkObject>();
+            var sync = root.AddComponent<NetworkTransform>();
+            Set(sync, "_clientAuthoritative", true);
+            Set(sync, "_synchronizeScale", false);
+            Set(sync, "_interpolation", 3);
+
+            var identity = root.AddComponent<PlayerIdentity>();
+            Set(identity, "head", head);
+            Set(identity, "body", body);
+
+            var movement = root.AddComponent<FirstPersonController>();
+            Set(movement, "config", config);
+            Set(movement, "eye", eye);
+            Set(movement, "visuals", visuals);
+
+            var look = root.AddComponent<PlayerLook>();
+            Set(look, "config", config);
+            Set(look, "eye", eye);
+            Set(look, "eyeCamera", camera);
+            Set(look, "listener", listener);
+
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+                t.gameObject.layer = GameLayers.Player;
+
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PlayerPath);
+            Object.DestroyImmediate(root);
+            return prefab.GetComponent<NetworkObject>();
+        }
+
+        private static void CreateGameScene()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            AddLight();
+            AddCamera(new Vector3(0f, 6f, -10f), Quaternion.Euler(25f, 0f, 0f));
+
+            GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.name = "Floor";
+            floor.layer = GameLayers.Environment;
+            floor.transform.localScale = new Vector3(30f, 0.5f, 30f);
+            floor.transform.position = new Vector3(0f, -0.25f, 0f);
+            floor.GetComponent<Renderer>().sharedMaterial = Material("Floor", new Color(0.5f, 0.5f, 0.52f));
+
+            for (int i = 1; i <= LanLobby.MaxPlayers; i++)
+                new GameObject("SpawnPoint_" + i).transform.position = new Vector3((i - 2) * 2f, 0.05f, 0f);
+
+            EditorSceneManager.SaveScene(scene, GamePath);
+        }
+
+        private static void CreateTitleScene(BalanceConfig config, NetworkObject player)
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            AddCamera(Vector3.zero, Quaternion.identity).gameObject.AddComponent<AudioListener>();
+            new GameObject("TitleUI").AddComponent<TitleUI>();
+
+            var go = new GameObject("NetworkManager");
+            var manager = go.AddComponent<NetworkManager>();
+            var transportManager = go.AddComponent<TransportManager>();
+            transportManager.Transport = go.AddComponent<Tugboat>();
+
+            var spawnables = AssetDatabase.LoadAssetAtPath<DefaultPrefabObjects>(SpawnablesPath);
+            spawnables.AddObject(player, true);
+            EditorUtility.SetDirty(spawnables);
+            manager.SpawnablePrefabs = spawnables;
+
+            Set(go.AddComponent<LanLobby>(), "config", config);
+            Set(go.AddComponent<NetBootstrap>(), "playerPrefab", player);
+
+            EditorSceneManager.SaveScene(scene, TitlePath);
+        }
+
+        private static Camera AddCamera(Vector3 position, Quaternion rotation)
+        {
+            var camera = new GameObject("SceneCamera").AddComponent<Camera>();
+            camera.transform.SetPositionAndRotation(position, rotation);
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = UiFactory.Background;
+            camera.GetUniversalAdditionalCameraData();
+            return camera;
+        }
+
+        private static void AddLight()
+        {
+            var light = new GameObject("Directional Light").AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.shadows = LightShadows.Soft;
+            light.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+        }
+
+        private static Transform Child(Transform parent, string name, Vector3 position)
+        {
+            Transform child = new GameObject(name).transform;
+            child.SetParent(parent, false);
+            child.localPosition = position;
+            return child;
+        }
+
+        private static Renderer Shape(Transform parent, PrimitiveType type, string name, Vector3 position, float scale, Material material)
+        {
+            GameObject shape = GameObject.CreatePrimitive(type);
+            Object.DestroyImmediate(shape.GetComponent<Collider>());
+            shape.name = name;
+            shape.transform.SetParent(parent, false);
+            shape.transform.localPosition = position;
+            shape.transform.localScale = Vector3.one * scale;
+            var renderer = shape.GetComponent<Renderer>();
+            renderer.sharedMaterial = material;
+            return renderer;
+        }
+
+        private static Material Material(string name, Color color)
+        {
+            string path = Root + "Materials/" + name + ".mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.color = color;
+            return material;
+        }
+
+        private static void Set(Object target, string field, object value)
+        {
+            var serialized = new SerializedObject(target);
+            SerializedProperty property = serialized.FindProperty(field);
+            switch (value)
+            {
+                case bool b: property.boolValue = b; break;
+                case int i: property.intValue = i; break;
+                case Object o: property.objectReferenceValue = o; break;
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+}

@@ -1,0 +1,46 @@
+# HALF-SEEN setup log
+
+## Project setup
+- Unity 6000.7.0f1, URP 17.7.0, Input System 6.7.0, Test Framework 1.9.0.
+- FishNet 4.7.5 comes from the official GitHub repo, pinned in `Packages/manifest.json`. Do not import it again from the Asset Store.
+- Removed unused packages that Unity added by itself: Analytics, Purchasing, Version Control (collab-proxy), Multiplayer Center, XR Legacy Input Helpers.
+- Batchmode needs the Unity Editor to be closed for this project.
+- If batchmode hangs at "Compiling Scripts" with no CPU use: stop Unity, move `Library/Bee/1900b0aE*` away, run again. Happened twice during the first import; cause unknown.
+
+## Phase 1 - Structure, BalanceConfig, Editor menu
+Created: folders, 3 asmdefs (`HalfSeen.Runtime`, `HalfSeen.Editor`, `HalfSeen.Tests.EditMode`), `BalanceConfig`, `GameLayers`, `RoleType`, `Outcome`, `TraitorOverride`, `UIText`, `HalfSeenSetupMenu`.
+
+Already run in batchmode: Setup Layers, Create BalanceConfig, Validate Project.
+
+Steps in the Editor:
+1. Unity Hub > Projects > Add > Add project from disk > `C:\Dev\HALF-SEEN`, then open it.
+2. Run `Tools > HALF-SEEN > Validate Project`.
+3. Expected in the Console: every line [OK] except the scenes `Title` and `Game`, which Phase 2 creates.
+
+Known: Unity warns that `HalfSeen.Tests.EditMode` has no scripts. Tests arrive in Phase 8.
+
+## Phase 2 - LAN lobby and first-person player
+Created: `LanLobby` (host/join/leave, max 3, "Room is full", no joining after start), `NetBootstrap` (spawns players when everyone has loaded the Game scene), `LocalAddress` (shows the host's LAN IP), `FirstPersonController`, `PlayerLook` (pitch synced for the replay), `PlayerIdentity` (player number + head colour), `TitleUI`, `LobbyUI`, `UiFactory` (UI is built from code, no prefabs to wire), `NetAutoTest` (development builds only).
+Editor menu: `Tools > HALF-SEEN > Create Network Scenes` (Player prefab, Title + Game scenes, Build Settings) and `Tools > HALF-SEEN > Build Windows (Development)` (to `Builds/HALF-SEEN/`).
+TextMesh Pro Essentials are already imported into `Assets/TextMesh Pro`.
+Player movement numbers are in BalanceConfig under "Player movement".
+
+Verified automatically: 1 host + 3 clients over 127.0.0.1. Three players spawn, each sees the others move, the 4th gets "Room is full".
+
+### Test on one PC (Editor + build)
+1. Open `Builds/HALF-SEEN/HALF-SEEN.exe`, click HOST.
+2. In Unity open `Assets/_HalfSeen/Scenes/Title.unity`, press Play, leave the IP empty (or type 127.0.0.1), click JOIN.
+3. In the build click START (demoMode allows 1-2 players).
+4. Walk with WASD in both windows and check that each sees the other capsule move.
+Controls: WASD, mouse, Shift sprint, Ctrl crouch, E interact, Q ability, Esc frees the cursor, left click captures it again.
+
+### Windows Firewall
+The first time HOST is clicked, Windows asks whether HALF-SEEN may use the network. Tick **Private networks** and click **Allow access**.
+If you clicked Cancel: Windows Security > Firewall & network protection > Allow an app through firewall > Change settings > Allow another app > browse to `HALF-SEEN.exe` > tick Private > OK.
+Do this on the host laptop at least. The game uses UDP port 7770.
+
+### Join from another laptop
+1. All laptops on the same Wi-Fi, or on one phone hotspot (university Wi-Fi often blocks laptops from seeing each other; the hotspot is the safe option).
+2. Host laptop: HOST. The title and lobby screens show "Your IP: ...".
+3. Other laptops: type that IP, JOIN.
+4. If it does not connect: check the firewall step on the host, and that the Wi-Fi network is set to Private, not Public.

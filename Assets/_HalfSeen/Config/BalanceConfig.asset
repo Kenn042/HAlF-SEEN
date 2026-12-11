@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87661b04405eb2a43b309b89d06dac40, type: 3}
+  m_Name: BalanceConfig
+  m_EditorClassIdentifier: HalfSeen.Runtime::HalfSeen.Core.BalanceConfig
+  traitorChance: 0.5
+  forceTraitorForDemo: 0
+  winThreshold: 0.4
+  cleanThreshold: 0.7
+  partialShare: 0.5
+  demoMode: 1
+  roundSeconds: 480
+  demoRoundSeconds: 180
+  briefingSeconds: 45
+  demoBriefingSeconds: 20
+  voteSeconds: 30
+  alarmPenaltySeconds: 45
+  lootStartValue: 25000
+  vMin: 1.8
+  damagePerMs: 1200
+  maxDamagePerHit: 8000
+  kP: 120
+  kD: 18
+  maxCarryForce: 900
+  carryDistance: 1.6
+  laserKnockback: 4
+  laserPenaltyValue: 1500
+  pingDuration: 3
+  pingCooldown: 10
+  panelLogSeconds: 10
+  replayEnabled: 1
+  replaySeconds: 15
+  replayHz: 30
