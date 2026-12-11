@@ -14,6 +14,30 @@ namespace HalfSeen.UI
         public static readonly Color ButtonColor = new Color(0.16f, 0.2f, 0.3f, 1f);
         public static readonly Color Accent = new Color(0.95f, 0.75f, 0.2f, 1f);
 
+        public static Color RoleColor(HalfSeen.Core.RoleType role)
+        {
+            switch (role)
+            {
+                case HalfSeen.Core.RoleType.Prism: return new Color(0.95f, 0.25f, 0.25f);
+                case HalfSeen.Core.RoleType.Cipher: return new Color(0.25f, 0.55f, 1f);
+                case HalfSeen.Core.RoleType.Atlas: return new Color(1f, 0.82f, 0.2f);
+                default: return Color.white;
+            }
+        }
+
+        /// <summary>A rectangle anchored to one point of its parent (0-1 coordinates).</summary>
+        public static RectTransform Anchored(Transform parent, string name, Vector2 anchor, Vector2 position, Vector2 size, Color color)
+        {
+            RectTransform rect = NewRect(parent, name);
+            rect.anchorMin = rect.anchorMax = rect.pivot = anchor;
+            rect.anchoredPosition = position;
+            rect.sizeDelta = size;
+            var image = rect.gameObject.AddComponent<Image>();
+            image.color = color;
+            image.raycastTarget = false;
+            return rect;
+        }
+
         public static RectTransform CreateCanvas(string name)
         {
             var go = new GameObject(name, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));

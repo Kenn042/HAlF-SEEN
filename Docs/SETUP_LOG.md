@@ -59,3 +59,17 @@ Verified automatically: a 1.2 m wide load fits along spawn > vault > lift and to
 1. Open `Assets/_HalfSeen/Scenes/Title.unity`, Play, HOST, START.
 2. Walk the route: up the laser hall, through the antechamber into the vault, out of the vault's west exit, down the long corridor to the yellow lift pad. Also visit the Cipher room (door on the antechamber's east side).
 Hand edits (ProBuilder etc.) are fine, but `Build Vault 01` overwrites everything under `Vault01`.
+
+## Phase 4 - Roles and role vision
+Created: `RoundPhase`, `RoleAssigner` (plain C#, always includes ATLAS), `RoundManager` (scene NetworkObject in the Game scene; host assigns roles, then Briefing > Heist with synced seconds left), `RoleVision` (owner camera culling mask per role), `BriefingUI` (full-screen role, goal, controls, countdown), `HudUI` (role badge, frame in role colour, timer). Movement is frozen outside the Heist.
+`PlayerIdentity` now has a synced `Role`. The traitor is not stored there (Phase 8).
+Debug: F2 on the host re-rolls roles (Editor and development builds only). `LayerTest_LaserVisuals` (red) and `LayerTest_CipherUV` (blue) cubes on the spawn room's north wall show the layer split; they cast no shadow so other roles cannot spot them.
+
+Fixes found while testing:
+- Scene NetworkObjects need a scene id, which FishNet only sets in `OnValidate` (not in batchmode). `NetworkSceneBuilder` now calls FishNet's own generator.
+- The NetworkManager needs an `ObserverManager` with FishNet's `SceneCondition`, otherwise clients get scene objects before loading the Game scene ("SceneId ... not found").
+
+Verified with 3 windows on one PC (`-hs-host 3`, `-hs-join 127.0.0.1`, `-hs-shot file.png`): roles all different, Briefing 20 s then Heist 180 s on all three, PRISM sees only the red cube, CIPHER only the blue one, ATLAS neither, 0 errors. Screenshots in `Docs/phase4/`.
+
+### Test
+Play `Title.unity` in the Editor, HOST, START: the briefing shows your role for 20 s (demo mode), then the HUD. Press F2 to get another role and look at the two cubes on the wall ahead.

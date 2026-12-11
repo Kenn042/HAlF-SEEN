@@ -1,10 +1,13 @@
+using System;
+using System.Linq;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using HalfSeen.Core;
 using UnityEngine;
 
 namespace HalfSeen.Player
 {
-    /// <summary>Player number (1-3) and the matching head colour.</summary>
+    /// <summary>Player number (1-3), head colour and public role. The traitor is never stored here.</summary>
     public class PlayerIdentity : NetworkBehaviour
     {
         private static readonly Color[] Colors =
@@ -18,31 +21,44 @@ namespace HalfSeen.Player
         [SerializeField] private Renderer body;
 
         private readonly SyncVar<int> number = new SyncVar<int>();
+        private readonly SyncVar<RoleType> role = new SyncVar<RoleType>();
+
+        /// <summary>The player controlled on this machine, if any.</summary>
+        public static PlayerIdentity Local { get; private set; }
+
+        /// <summary>Raised on every machine when this player's role changes.</summary>
+        public event Action<RoleType> RoleChanged;
 
         public int Number => number.Value;
+        public RoleType Role => role.Value;
 
         private void Awake()
         {
-            number.OnChange += OnNumberChanged;
+            number.OnChange += (previous, next, asServer) => ApplyColor();
+            role.OnChange += (previous, next, asServer) => RoleChanged?.Invoke(next);
         }
 
-        /// <summary>Server only, before spawning.</summary>
-        public void ServerSetNumber(int value)
-        {
-            number.Value = value;
-        }
+        /// <summary>Server only.</summary>
+        public void ServerSetNumber(int value) => number.Value = value;
+
+        /// <summary>Server only.</summary>
+        public void ServerSetRole(RoleType value) => role.Value = value;
+
+        public static PlayerIdentity[] AllSortedByNumber() =>
+            FindObjectsByType<PlayerIdentity>(FindObjectsSortMode.None).OrderBy(p => p.Number).ToArray();
 
         public override void OnStartClient()
         {
+            if (IsOwner) Local = this;
             // The owner looks out of this head, so hide it from them.
             head.enabled = !IsOwner;
             body.enabled = !IsOwner;
             ApplyColor();
         }
 
-        private void OnNumberChanged(int previous, int next, bool asServer)
+        public override void OnStopClient()
         {
-            ApplyColor();
+            if (Local == this) Local = null;
         }
 
         private void ApplyColor()

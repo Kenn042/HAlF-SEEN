@@ -138,6 +138,7 @@ GameObject:
   - component: {fileID: 8400026684816876092}
   - component: {fileID: 6222188700240292193}
   - component: {fileID: 6929595279296929290}
+  - component: {fileID: 4737466328852588124}
   m_Layer: 13
   m_Name: Player
   m_TagString: Untagged
@@ -345,6 +346,21 @@ MonoBehaviour:
   eye: {fileID: 2075475035043851676}
   eyeCamera: {fileID: 2530308409630932699}
   listener: {fileID: 892399271471566297}
+--- !u!114 &4737466328852588124
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4781467884075532752}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0c443042f475e5478aa33b26d8c5565, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HalfSeen.Runtime::HalfSeen.Roles.RoleVision
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 6160262964013605495}
+  _networkObjectCache: {fileID: 0}
 --- !u!1 &5162432344452283042
 GameObject:
   m_ObjectHideFlags: 0

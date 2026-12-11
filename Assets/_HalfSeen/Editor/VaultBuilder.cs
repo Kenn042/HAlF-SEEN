@@ -66,6 +66,7 @@ namespace HalfSeen.Editor
             BuildProps();
             BuildMarkers();
             BuildLights();
+            BuildLayerTestObjects();
         }
 
         private static void BuildRooms()
@@ -138,6 +139,27 @@ namespace HalfSeen.Editor
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.42f, 0.43f, 0.47f);
+        }
+
+        /// <summary>
+        /// Two cubes on the north wall of the spawn room: red on LaserVisuals (only PRISM sees it),
+        /// blue on CipherUV (only CIPHER sees it). Removed once real lasers and codes exist.
+        /// </summary>
+        private static void BuildLayerTestObjects()
+        {
+            LayerTestCube("LayerTest_LaserVisuals", -2f, GameLayers.LaserVisuals, new Color(1f, 0.15f, 0.15f));
+            LayerTestCube("LayerTest_CipherUV", 2f, GameLayers.CipherUV, new Color(0.2f, 0.45f, 1f));
+        }
+
+        private static void LayerTestCube(string name, float x, int layer, Color color)
+        {
+            GameObject cube = Box(name, new Vector3(x, 1.7f, 3.4f), new Vector3(0.8f, 0.8f, 0.3f),
+                Materials.Get(name, color, emission: color));
+            Object.DestroyImmediate(cube.GetComponent<Collider>());
+            GameObjectUtility.SetStaticEditorFlags(cube, 0);
+            cube.layer = layer;
+            // A shadow would show the hidden object to every role.
+            cube.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         /// <summary>Four walls around a rectangle, leaving the given gaps.</summary>

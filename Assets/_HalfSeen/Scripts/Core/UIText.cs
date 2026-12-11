@@ -36,6 +36,34 @@ namespace HalfSeen.Core
             return $"Player {number}: ready{(isLocal ? " (you)" : string.Empty)}";
         }
 
+        public const string YourRole = "YOUR ROLE";
+        public const string Briefing = "BRIEFING";
+        public static string StartsIn(int seconds) => $"The heist starts in {seconds}";
+        public static string TimeLeft(int seconds) => $"{seconds / 60}:{seconds % 60:00}";
+
+        public static string RoleGoal(RoleType role)
+        {
+            switch (role)
+            {
+                case RoleType.Prism: return "You see the lasers. Nobody else does. Guide ATLAS through them.";
+                case RoleType.Cipher: return "You see the hidden UV codes. Find the vault code and tell the team.";
+                case RoleType.Atlas: return "You see no hazards at all. Only you can carry the loot. Listen to the others.";
+                default: return string.Empty;
+            }
+        }
+
+        public static string RoleControls(RoleType role)
+        {
+            const string move = "WASD move  -  Mouse look  -  Shift sprint  -  Ctrl crouch";
+            switch (role)
+            {
+                case RoleType.Prism: return move + "\nQ  Laser Ping: shows every laser to everyone for a few seconds";
+                case RoleType.Cipher: return move + "\nE  use the code panel by the vault door";
+                case RoleType.Atlas: return move + "\nE  pick up / drop the loot, and use the lift";
+                default: return move;
+            }
+        }
+
         public static string RoleName(RoleType role)
         {
             switch (role)

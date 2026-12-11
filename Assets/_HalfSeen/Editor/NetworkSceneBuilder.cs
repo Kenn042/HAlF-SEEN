@@ -2,12 +2,16 @@ using System.Linq;
 using FishNet.Component.Transforming;
 using FishNet.Managing;
 using FishNet.Managing.Object;
+using FishNet.Managing.Observing;
+using FishNet.Observing;
 using FishNet.Managing.Transporting;
 using FishNet.Object;
 using FishNet.Transporting.Tugboat;
 using HalfSeen.Core;
 using HalfSeen.Net;
 using HalfSeen.Player;
+using HalfSeen.Roles;
+using HalfSeen.Round;
 using HalfSeen.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -39,7 +43,7 @@ namespace HalfSeen.Editor
             var config = AssetDatabase.LoadAssetAtPath<BalanceConfig>(ConfigPath);
 
             NetworkObject player = CreatePlayerPrefab(config);
-            CreateGameScene();
+            CreateGameScene(config);
             CreateTitleScene(config, player);
 
             EditorBuildSettings.scenes = new[]
@@ -115,6 +119,7 @@ namespace HalfSeen.Editor
             Set(look, "eye", eye);
             Set(look, "eyeCamera", camera);
             Set(look, "listener", listener);
+            root.AddComponent<RoleVision>();
 
             foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
                 t.gameObject.layer = GameLayers.Player;
@@ -124,11 +129,21 @@ namespace HalfSeen.Editor
             return prefab.GetComponent<NetworkObject>();
         }
 
-        private static void CreateGameScene()
+        private static void CreateGameScene(BalanceConfig config)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             AddCamera(new Vector3(0f, 25f, -12f), Quaternion.Euler(50f, 0f, 0f));
             VaultBuilder.BuildInto();
+
+            var round = new GameObject("RoundManager");
+            round.AddComponent<NetworkObject>();
+            Set(round.AddComponent<RoundManager>(), "config", config);
+
+            var ui = new GameObject("GameUI");
+            ui.AddComponent<HudUI>();
+            ui.AddComponent<BriefingUI>();
+            EditorSceneManager.SaveScene(scene, GamePath);
+            AssignSceneIds(scene);
             EditorSceneManager.SaveScene(scene, GamePath);
         }
 
@@ -140,6 +155,17 @@ namespace HalfSeen.Editor
 
             var go = new GameObject("NetworkManager");
             var manager = go.AddComponent<NetworkManager>();
+            // Without a scene condition, clients get scene objects before they have loaded the scene.
+            var observers = go.AddComponent<ObserverManager>();
+            var sceneCondition = AssetDatabase.LoadAssetAtPath<ObserverCondition>(
+                AssetDatabase.GUIDToAssetPath(AssetDatabase.FindAssets("SceneCondition t:ObserverCondition")[0]));
+            var serialized = new SerializedObject(observers);
+            SerializedProperty conditions = serialized.FindProperty("_defaultConditions");
+            conditions.arraySize = 1;
+            conditions.GetArrayElementAtIndex(0).objectReferenceValue = sceneCondition;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            Debug.Log("[HALF-SEEN] ObserverManager uses " + AssetDatabase.GetAssetPath(sceneCondition));
+
             var transportManager = go.AddComponent<TransportManager>();
             transportManager.Transport = go.AddComponent<Tugboat>();
 
@@ -152,6 +178,25 @@ namespace HalfSeen.Editor
             Set(go.AddComponent<NetBootstrap>(), "playerPrefab", player);
 
             EditorSceneManager.SaveScene(scene, TitlePath);
+        }
+
+        /// <summary>
+        /// Scene NetworkObjects need a scene id. FishNet sets it in OnValidate, which does not run in
+        /// batchmode, so call FishNet's own (internal) generator directly.
+        /// </summary>
+        private static void AssignSceneIds(UnityEngine.SceneManagement.Scene scene)
+        {
+            var method = typeof(NetworkObject).GetMethod("CreateSceneId",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            if (method == null)
+            {
+                Debug.LogError("[HALF-SEEN] FishNet CreateSceneId not found; open the Game scene and save it once by hand.");
+                return;
+            }
+            object[] args = { scene, true, 0 };
+            method.Invoke(null, args);
+            EditorSceneManager.MarkSceneDirty(scene);
+            Debug.Log($"[HALF-SEEN] Scene ids set for {args[2]} NetworkObject(s).");
         }
 
         private static Camera AddCamera(Vector3 position, Quaternion rotation)

@@ -2,6 +2,7 @@ using System;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using HalfSeen.Core;
+using HalfSeen.Round;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -59,7 +60,8 @@ namespace HalfSeen.Player
             Vector2 move = Vector2.zero;
             bool sprint = false;
 
-            if (keys != null && Cursor.lockState == CursorLockMode.Locked)
+            bool canMove = RoundManager.Instance == null || RoundManager.Instance.PlayersCanMove;
+            if (keys != null && canMove && Cursor.lockState == CursorLockMode.Locked)
             {
                 move.x = (keys.dKey.isPressed ? 1f : 0f) - (keys.aKey.isPressed ? 1f : 0f);
                 move.y = (keys.wKey.isPressed ? 1f : 0f) - (keys.sKey.isPressed ? 1f : 0f);

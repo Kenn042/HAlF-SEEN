@@ -4,6 +4,7 @@ using FishNet.Managing;
 using FishNet.Managing.Scened;
 using FishNet.Object;
 using HalfSeen.Player;
+using HalfSeen.Round;
 using UnityEngine;
 
 namespace HalfSeen.Net
@@ -70,6 +71,8 @@ namespace HalfSeen.Net
                 net.ServerManager.Spawn(player, lobby.ServerPlayers[i]);
             }
             Debug.Log($"[HALF-SEEN] Spawned {lobby.ServerPlayers.Count} player(s).");
+            if (RoundManager.Instance != null) RoundManager.Instance.ServerBeginRound();
+            else Debug.LogError("[HALF-SEEN] No RoundManager in the Game scene.");
         }
     }
 }
