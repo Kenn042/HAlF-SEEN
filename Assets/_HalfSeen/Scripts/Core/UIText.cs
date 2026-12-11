@@ -23,11 +23,7 @@ namespace HalfSeen.Core
         public static string Alarm(float seconds) => $"ALARM!  Wrong code: -{seconds:F0} s";
         public static string PanelLog(string code, int player, int secondsLeft, bool correct) =>
             $"Last code: {code}  by P{player}  at {TimeLeft(secondsLeft)}  {(correct ? "OPEN" : "WRONG")}";
-        public const string PingReady = "Q  Laser Ping  ready";
-        public static string PingCooldown(float seconds) => $"Q  Laser Ping  {Mathf.CeilToInt(seconds)} s";
         public static string PingBy(int player) => $"LASER PING by P{player}: everyone sees the lasers";
-        public static string LootValue(float dollars, float fraction) =>
-            $"LOOT  ${dollars:N0}  ({fraction * 100f:F0}%)";
 
         public const string Host = "HOST";
         public const string Join = "JOIN";
@@ -47,10 +43,32 @@ namespace HalfSeen.Core
         public static string Connecting(string ip) => $"Connecting to {ip}...";
         public static string YourIp(string ip) => $"Your IP: {ip}";
 
-        public static string LobbySlot(int number, bool taken, bool isLocal)
+        public const string Play = "PLAY";
+        public const string OrJoin = "OR JOIN A FRIEND";
+        public const string HostIpHint = "Tell the other players this IP";
+        public const string SlotWaiting = "Waiting...";
+        public const string SlotReady = "Ready";
+        public const string SlotYou = "YOU";
+        public const string SlotHost = "HOST";
+        public static string PlayerName(int number) => $"Player {number}";
+        public static string NeedPlayers(int have, int need) => $"Waiting for players  {have}/{need}";
+        public const string Loot = "LOOT";
+        public const string LaserPing = "LASER PING";
+        public const string Ready = "READY";
+        public const string Controls = "CONTROLS";
+        public static string Seconds(float seconds) => $"{Mathf.CeilToInt(seconds)} s";
+        public static string Dollars(float dollars) => $"${dollars:N0}";
+        public static string Percent(float fraction) => $"{fraction * 100f:F0}%";
+
+        public static string RoleTagline(RoleType role)
         {
-            if (!taken) return $"Player {number}: <color=#777777>waiting</color>";
-            return $"Player {number}: ready{(isLocal ? " (you)" : string.Empty)}";
+            switch (role)
+            {
+                case RoleType.Prism: return "Sees the lasers";
+                case RoleType.Cipher: return "Reads the hidden codes";
+                case RoleType.Atlas: return "Sees nothing. Carries the loot.";
+                default: return string.Empty;
+            }
         }
 
         public const string YourRole = "YOUR ROLE";

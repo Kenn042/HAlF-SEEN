@@ -30,6 +30,10 @@ namespace HalfSeen.Player
         public event Action<RoleType> RoleChanged;
 
         public int Number => number.Value;
+
+        /// <summary>The head colour of player 1-3, also used in the lobby and HUD.</summary>
+        public static Color ColorFor(int playerNumber) =>
+            playerNumber >= 1 && playerNumber <= Colors.Length ? Colors[playerNumber - 1] : Color.white;
         public RoleType Role => role.Value;
 
         private void Awake()

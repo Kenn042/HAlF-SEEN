@@ -41,8 +41,8 @@ namespace HalfSeen.Net
         public bool IsHost => net.IsServerStarted;
         public bool IsBusy => connecting || net.IsServerStarted || net.ClientManager.Started;
         public IReadOnlyList<NetworkConnection> ServerPlayers => serverPlayers;
-        public bool CanStart => IsHost && !GameStarted &&
-            serverPlayers.Count >= (config.demoMode ? 1 : MaxPlayers);
+        public int MinPlayersToStart => config.demoMode ? 1 : MaxPlayers;
+        public bool CanStart => IsHost && !GameStarted && serverPlayers.Count >= MinPlayersToStart;
 
         /// <summary>1-3, or 0 when not in a lobby.</summary>
         public int LocalPlayerNumber =>

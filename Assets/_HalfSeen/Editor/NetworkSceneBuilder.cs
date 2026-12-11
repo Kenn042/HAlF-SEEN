@@ -148,7 +148,7 @@ namespace HalfSeen.Editor
 
             var ui = new GameObject("GameUI");
             Set(ui.AddComponent<HudUI>(), "config", config);
-            ui.AddComponent<BriefingUI>();
+            Set(ui.AddComponent<BriefingUI>(), "config", config);
             EditorSceneManager.SaveScene(scene, GamePath);
             AssignSceneIds(scene);
             EditorSceneManager.SaveScene(scene, GamePath);

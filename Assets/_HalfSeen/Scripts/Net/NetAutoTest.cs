@@ -15,6 +15,7 @@ namespace HalfSeen.Net
     /// Unattended network test, development builds only.
     /// "-hs-host 2" hosts and starts once 2 players joined; "-hs-join 127.0.0.1" joins;
     /// "-hs-shot file.png" saves a screenshot two seconds into the heist;
+    /// "-hs-ui folder" saves title, lobby, briefing and HUD screenshots into that folder;
     /// "-hs-code" runs the code test (a non-CIPHER player types a wrong code, then CIPHER types the right one);
     /// "-hs-laser" runs the laser test (PRISM pings, CIPHER walks into a beam, the host drops the loot into one);
     /// "-hs-carry" runs the loot test (ATLAS lifts, sets down, then rams a wall; others try to lift).
@@ -33,6 +34,11 @@ namespace HalfSeen.Net
         private bool laserRunning;
         private bool codeTest;
         private bool codeRunning;
+        private string uiFolder;
+        private bool lobbyShot;
+        private bool briefingShot;
+        private bool hudShot;
+        private float briefingSince = -1f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
@@ -50,6 +56,8 @@ namespace HalfSeen.Net
             test.carryTest = Array.IndexOf(args, "-hs-carry") >= 0;
             test.laserTest = Array.IndexOf(args, "-hs-laser") >= 0;
             test.codeTest = Array.IndexOf(args, "-hs-code") >= 0;
+            int ui = Array.IndexOf(args, "-hs-ui");
+            if (ui >= 0) test.uiFolder = args[ui + 1];
             int atlas = Array.IndexOf(args, "-hs-atlas");
             if (atlas >= 0) test.forceAtlas = int.Parse(args[atlas + 1]);
             test.StartCoroutine(test.Connect(join >= 0 ? args[join + 1] : null));
@@ -58,6 +66,11 @@ namespace HalfSeen.Net
         private IEnumerator Connect(string ip)
         {
             yield return null;
+            if (uiFolder != null)
+            {
+                yield return Shot(System.IO.Path.Combine(uiFolder, ip == null ? "title.png" : "title_join.png"), 1.5f);
+                yield return new WaitForSeconds(0.5f);
+            }
             if (ip == null) LanLobby.Instance.Host();
             else LanLobby.Instance.Join(ip);
         }
@@ -69,6 +82,7 @@ namespace HalfSeen.Net
             if (startAt > 0 && lobby.PlayerCount >= startAt && lobby.CanStart) lobby.StartGame();
 
             RoundManager round = RoundManager.Instance;
+            if (uiFolder != null) TakeUiShots(lobby, round);
             if (forceAtlas > 0 && round != null && round.IsServerInitialized && round.Phase == RoundPhase.Briefing)
                 ForceAtlas();
             bool heist = round != null && round.Phase == RoundPhase.Heist;
@@ -277,6 +291,28 @@ namespace HalfSeen.Net
             yield return new WaitForSeconds(2f);
             foreach (LaserEmitter laser in LaserEmitter.All)
                 Debug.Log($"[HALF-SEEN] TEST laser {laser.name} at {laser.transform.position:F2}");
+        }
+
+        private void TakeUiShots(LanLobby lobby, RoundManager round)
+        {
+            string me = "p" + lobby.LocalPlayerNumber;
+            if (!lobbyShot && lobby.InLobby && lobby.PlayerCount >= 2)
+            {
+                lobbyShot = true;
+                StartCoroutine(Shot(System.IO.Path.Combine(uiFolder, $"lobby_{me}.png"), 0.5f));
+            }
+            if (round == null) return;
+            if (round.Phase == RoundPhase.Briefing && briefingSince < 0f) briefingSince = Time.time;
+            if (!briefingShot && briefingSince >= 0f && Time.time - briefingSince > 2f)
+            {
+                briefingShot = true;
+                StartCoroutine(Shot(System.IO.Path.Combine(uiFolder, $"briefing_{me}.png"), 0f));
+            }
+            if (!hudShot && round.Phase == RoundPhase.Heist && heistSince >= 0f && Time.time - heistSince > 3f)
+            {
+                hudShot = true;
+                StartCoroutine(Shot(System.IO.Path.Combine(uiFolder, $"hud_{me}.png"), 0f));
+            }
         }
 
         private static IEnumerator Shot(string path, float delay)

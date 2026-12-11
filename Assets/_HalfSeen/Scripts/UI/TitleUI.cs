@@ -1,15 +1,17 @@
 using HalfSeen.Core;
 using HalfSeen.Net;
 using TMPro;
+using UnityEngine.UI;
 using UnityEngine;
 
 namespace HalfSeen.UI
 {
-    /// <summary>Title screen: host, join or quit.</summary>
+    /// <summary>Title screen: the pitch and the three roles on the left, host or join on the right.</summary>
     public class TitleUI : MonoBehaviour
     {
         private const string LastIpKey = "HalfSeen.LastIp";
-        private static readonly Vector2 ButtonSize = new Vector2(420f, 80f);
+        private static readonly Vector2 Left = new Vector2(0f, 0.5f);
+        private static readonly Vector2 Centre = new Vector2(0.5f, 0.5f);
 
         private RectTransform panel;
         private TMP_InputField ipField;
@@ -18,26 +20,68 @@ namespace HalfSeen.UI
         private void Start()
         {
             RectTransform canvas = UiFactory.CreateCanvas("TitleCanvas");
-            UiFactory.Panel(canvas, "Background", UiFactory.Background);
+            UiFactory.GradientBackground(canvas);
             panel = UiFactory.Panel(canvas, "Title", Color.clear);
-
-            UiFactory.Label(panel, UIText.GameTitle, 130f, new Vector2(0f, 330f), new Vector2(1600f, 170f));
-            UiFactory.Label(panel, UIText.Pitch, 40f, new Vector2(0f, 220f), new Vector2(1600f, 60f)).color = UiFactory.Accent;
-
-            UiFactory.Button(panel, UIText.Host, new Vector2(0f, 90f), ButtonSize, () => LanLobby.Instance.Host());
-            ipField = UiFactory.Input(panel, UIText.IpPlaceholder, new Vector2(0f, -30f), ButtonSize);
-            ipField.text = PlayerPrefs.GetString(LastIpKey, string.Empty);
-            UiFactory.Button(panel, UIText.Join, new Vector2(0f, -130f), ButtonSize, JoinClicked);
-            UiFactory.Button(panel, UIText.Quit, new Vector2(0f, -250f), ButtonSize, Application.Quit);
-
-            UiFactory.Label(panel, UIText.YourIp(LocalAddress.Describe()), 30f, new Vector2(0f, -360f), new Vector2(1600f, 50f));
-            status = UiFactory.Label(panel, string.Empty, 32f, new Vector2(0f, -430f), new Vector2(1600f, 60f));
-            status.color = UiFactory.Accent;
+            BuildPitch();
+            BuildPlayCard();
 
             gameObject.AddComponent<LobbyUI>().Build(canvas);
-
             LanLobby.Instance.Changed += Refresh;
             Refresh();
+        }
+
+        private void BuildPitch()
+        {
+            const float x = 160f;
+            TextMeshProUGUI title = UiFactory.Label(panel, UIText.GameTitle, UiFactory.TitleSize, Left, new Vector2(x, 210f),
+                new Vector2(1000f, 180f), UiFactory.Text, TextAlignmentOptions.MidlineLeft);
+            title.fontStyle = FontStyles.Bold;
+            title.characterSpacing = 4f;
+            UiFactory.Rect(panel, "Underline", Left, new Vector2(x + 4f, 115f), new Vector2(140f, 6f), UiFactory.Accent);
+            UiFactory.Label(panel, UIText.Pitch, 40f, Left, new Vector2(x, 55f), new Vector2(1000f, 60f),
+                UiFactory.TextMuted, TextAlignmentOptions.MidlineLeft);
+
+            RoleType[] roles = { RoleType.Prism, RoleType.Cipher, RoleType.Atlas };
+            for (int i = 0; i < roles.Length; i++)
+            {
+                float y = -70f - i * 105f;
+                Image chip = UiFactory.Card(panel, "Role " + roles[i], Left, new Vector2(x, y), new Vector2(660f, 86f), UiFactory.Surface);
+                UiFactory.Rect(chip.transform, "Stripe", new Vector2(0f, 0.5f), new Vector2(0f, 0f), new Vector2(8f, 86f),
+                    UiFactory.RoleColor(roles[i]));
+                TextMeshProUGUI name = UiFactory.Label(chip.transform, UIText.RoleName(roles[i]), 32f, Left, new Vector2(34f, 0f),
+                    new Vector2(200f, 60f), UiFactory.RoleColor(roles[i]), TextAlignmentOptions.MidlineLeft);
+                name.fontStyle = FontStyles.Bold;
+                name.characterSpacing = 6f;
+                UiFactory.Label(chip.transform, UIText.RoleTagline(roles[i]), 26f, Left, new Vector2(220f, 0f),
+                    new Vector2(430f, 60f), UiFactory.Text, TextAlignmentOptions.MidlineLeft);
+            }
+        }
+
+        private void BuildPlayCard()
+        {
+            var size = new Vector2(620f, 640f);
+            Image card = UiFactory.Card(panel, "PlayCard", new Vector2(1f, 0.5f), new Vector2(-160f, 0f), size, UiFactory.Surface);
+            Transform c = card.transform;
+            var top = new Vector2(0.5f, 1f);
+            var field = new Vector2(520f, 76f);
+
+            UiFactory.Caption(c, UIText.Play, top, new Vector2(0f, -40f), new Vector2(520f, 40f));
+            UiFactory.Button(c, UIText.Host, top, new Vector2(0f, -100f), field, () => LanLobby.Instance.Host(), true);
+
+            UiFactory.Rect(c, "DividerL", top, new Vector2(-205f, -232f), new Vector2(110f, 2f), UiFactory.Line);
+            UiFactory.Rect(c, "DividerR", top, new Vector2(205f, -232f), new Vector2(110f, 2f), UiFactory.Line);
+            UiFactory.Caption(c, UIText.OrJoin, top, new Vector2(0f, -214f), new Vector2(300f, 36f)).textWrappingMode = TextWrappingModes.NoWrap;
+
+            ipField = UiFactory.Input(c, UIText.IpPlaceholder, top, new Vector2(0f, -270f), field);
+            ipField.text = PlayerPrefs.GetString(LastIpKey, string.Empty);
+            ipField.onSubmit.AddListener(_ => JoinClicked());
+            UiFactory.Button(c, UIText.Join, top, new Vector2(0f, -362f), field, JoinClicked, false);
+            UiFactory.Button(c, UIText.Quit, top, new Vector2(0f, -470f), new Vector2(240f, 60f), Application.Quit, false);
+
+            UiFactory.Label(c, UIText.YourIp(LocalAddress.Describe()), UiFactory.SmallSize, new Vector2(0.5f, 0f), new Vector2(0f, 30f),
+                new Vector2(560f, 40f), UiFactory.TextMuted);
+            status = UiFactory.Label(panel, string.Empty, UiFactory.BodySize, new Vector2(1f, 0.5f), new Vector2(-160f, -360f),
+                new Vector2(620f, 60f), UiFactory.Accent);
         }
 
         private void OnDestroy()

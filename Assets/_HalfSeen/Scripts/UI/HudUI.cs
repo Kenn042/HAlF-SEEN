@@ -10,13 +10,21 @@ using UnityEngine.UI;
 
 namespace HalfSeen.UI
 {
-    /// <summary>In-game HUD: role badge, a thin frame in the role colour, and the heist timer.</summary>
+    /// <summary>
+    /// In-game HUD. Top: role badge, timer, loot card, ping banner, panel log. Centre: crosshair
+    /// and alarm. Bottom: interaction prompt, hints, PRISM's ping ability. Edge: role-colour frame.
+    /// </summary>
     public class HudUI : MonoBehaviour
     {
-        private const float FrameWidth = 6f;
-        private const float FrameAlpha = 0.45f;
-        private const float FlashSeconds = 0.5f;
+        private const float Margin = 40f;
+        private const float FrameWidth = 4f;
+        private const float FrameAlpha = 0.35f;
+        private const float AlarmFrameWidth = 18f;
+        private const float FlashSeconds = 0.6f;
         private const float HintSeconds = 2f;
+        private const int TimerWarningSeconds = 30;
+        private const float CrackedFrom = 0.70f;
+        private const float GlowFrom = 0.35f;
 
         [SerializeField] private BalanceConfig config;
 
@@ -24,64 +32,140 @@ namespace HalfSeen.UI
         private Image badge;
         private TextMeshProUGUI roleName;
         private TextMeshProUGUI timer;
+        private Image lootCard;
         private TextMeshProUGUI lootValue;
-        private TextMeshProUGUI prompt;
-        private TextMeshProUGUI hint;
-        private TextMeshProUGUI ability;
-        private TextMeshProUGUI banner;
-        private float bannerUntil;
-        private TextMeshProUGUI panelLog;
+        private TextMeshProUGUI lootPercent;
+        private Image lootBar;
+        private Image banner;
+        private TextMeshProUGUI bannerText;
+        private Image logCard;
+        private TextMeshProUGUI logText;
+        private Image promptCard;
+        private TextMeshProUGUI promptKey;
+        private TextMeshProUGUI promptText;
+        private Image hintCard;
+        private TextMeshProUGUI hintText;
+        private Image abilityCard;
+        private TextMeshProUGUI abilityStatus;
+        private Image abilityBar;
+        private Image alarmCard;
         private TextMeshProUGUI alarmText;
+        private Image[] frame;
+        private Image[] alarmFrame;
+
         private FragileLoot watchedLoot;
         private float flashUntil;
         private float hintUntil;
-        private Image[] frame;
+        private float bannerUntil;
         private RoleType shownRole = (RoleType)(-1);
 
         private void Start()
         {
             RectTransform canvas = UiFactory.CreateCanvas("HudCanvas");
-            canvas.GetComponent<Canvas>().sortingOrder = 0;
             root = UiFactory.Panel(canvas, "Hud", Color.clear);
-
-            badge = UiFactory.Anchored(root, "RoleBadge", new Vector2(0f, 1f), new Vector2(30f, -30f), new Vector2(260f, 70f), Color.white).GetComponent<Image>();
-            roleName = UiFactory.Label(badge.transform, string.Empty, 40f, Vector2.zero, new Vector2(260f, 70f));
-            roleName.color = Color.black;
-            roleName.fontStyle = FontStyles.Bold;
-
-            timer = UiFactory.Label(root, string.Empty, 46f, Vector2.zero, new Vector2(300f, 70f));
-            var timerRect = timer.rectTransform;
-            timerRect.anchorMin = timerRect.anchorMax = timerRect.pivot = new Vector2(0.5f, 1f);
-            timerRect.anchoredPosition = new Vector2(0f, -30f);
-
-            lootValue = UiFactory.Label(root, string.Empty, 34f, Vector2.zero, new Vector2(700f, 50f));
-            Pin(lootValue.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -95f));
-            prompt = UiFactory.Label(root, string.Empty, 30f, Vector2.zero, new Vector2(1200f, 50f));
-            Pin(prompt.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 160f));
-            hint = UiFactory.Label(root, string.Empty, 36f, Vector2.zero, new Vector2(1200f, 60f));
-            hint.color = new Color(1f, 0.85f, 0.3f);
-            Pin(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 220f));
+            frame = Frame("RoleFrame", FrameWidth);
+            alarmFrame = Frame("AlarmFrame", AlarmFrameWidth);
+            BuildTop();
+            BuildCentre();
+            BuildBottom();
             CarryInteractor.RefusedNotAtlas += ShowNotAtlasHint;
-            ability = UiFactory.Label(root, string.Empty, 30f, Vector2.zero, new Vector2(500f, 50f));
-            ability.alignment = TextAlignmentOptions.Left;
-            Pin(ability.rectTransform, new Vector2(0f, 0f), new Vector2(30f, 30f));
-            banner = UiFactory.Label(root, string.Empty, 34f, Vector2.zero, new Vector2(1400f, 50f));
-            banner.color = new Color(0.4f, 1f, 1f);
-            Pin(banner.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -150f));
             LaserPing.PingStarted += ShowPingBanner;
-            panelLog = UiFactory.Label(root, string.Empty, 28f, Vector2.zero, new Vector2(1200f, 44f));
-            panelLog.color = new Color(1f, 0.9f, 0.6f);
-            Pin(panelLog.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -195f));
-            alarmText = UiFactory.Label(root, string.Empty, 52f, Vector2.zero, new Vector2(1400f, 80f));
-            alarmText.color = new Color(1f, 0.15f, 0.1f);
-            alarmText.fontStyle = FontStyles.Bold;
-            Pin(alarmText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 180f));
+        }
 
-            frame = new[]
+        private void BuildTop()
+        {
+            var topLeft = new Vector2(0f, 1f);
+            var top = new Vector2(0.5f, 1f);
+            var topRight = new Vector2(1f, 1f);
+
+            badge = UiFactory.Card(root, "RoleBadge", topLeft, new Vector2(Margin, -Margin), new Vector2(250f, 64f), Color.white);
+            roleName = UiFactory.Label(badge.transform, string.Empty, 34f, Vector2.zero, new Vector2(250f, 64f));
+            roleName.color = UiFactory.TextDark;
+            roleName.fontStyle = FontStyles.Bold;
+            roleName.characterSpacing = 10f;
+
+            Image timerCard = UiFactory.Card(root, "Timer", top, new Vector2(0f, -30f), new Vector2(210f, 78f), UiFactory.Surface);
+            timer = UiFactory.Label(timerCard.transform, string.Empty, 50f, Vector2.zero, new Vector2(210f, 78f));
+            timer.fontStyle = FontStyles.Bold;
+
+            lootCard = UiFactory.Card(root, "Loot", topRight, new Vector2(-Margin, -Margin), new Vector2(400f, 118f), UiFactory.Surface);
+            Transform l = lootCard.transform;
+            UiFactory.Caption(l, UIText.Loot, topLeft, new Vector2(24f, -14f), new Vector2(200f, 30f), TextAlignmentOptions.MidlineLeft);
+            lootValue = UiFactory.Label(l, string.Empty, 42f, topLeft, new Vector2(24f, -40f), new Vector2(260f, 50f),
+                UiFactory.Text, TextAlignmentOptions.MidlineLeft);
+            lootValue.fontStyle = FontStyles.Bold;
+            lootPercent = UiFactory.Label(l, string.Empty, 30f, topRight, new Vector2(-24f, -44f), new Vector2(140f, 44f),
+                UiFactory.TextMuted, TextAlignmentOptions.MidlineRight);
+            lootBar = UiFactory.Bar(l, "Condition", new Vector2(0.5f, 0f), new Vector2(0f, 18f), new Vector2(352f, 10f), UiFactory.Accent);
+
+            banner = UiFactory.Card(root, "PingBanner", top, new Vector2(0f, -124f), new Vector2(860f, 54f),
+                UiFactory.WithAlpha(UiFactory.Info, 0.16f));
+            bannerText = UiFactory.Label(banner.transform, string.Empty, 28f, Vector2.zero, new Vector2(840f, 54f));
+            bannerText.color = UiFactory.Info;
+            bannerText.fontStyle = FontStyles.Bold;
+
+            logCard = UiFactory.Card(root, "PanelLog", top, new Vector2(0f, -188f), new Vector2(860f, 50f), UiFactory.Surface);
+            logText = UiFactory.Label(logCard.transform, string.Empty, 26f, Vector2.zero, new Vector2(840f, 50f));
+            logText.color = UiFactory.Accent;
+        }
+
+        private void BuildCentre()
+        {
+            var centre = new Vector2(0.5f, 0.5f);
+            UiFactory.Dot(root, "CrosshairShadow", centre, Vector2.zero, 10f, new Color(0f, 0f, 0f, 0.5f));
+            UiFactory.Dot(root, "Crosshair", centre, Vector2.zero, 6f, new Color(1f, 1f, 1f, 0.9f));
+
+            alarmCard = UiFactory.Card(root, "Alarm", centre, new Vector2(0f, 200f), new Vector2(900f, 96f), UiFactory.Danger);
+            alarmText = UiFactory.Label(alarmCard.transform, string.Empty, 46f, Vector2.zero, new Vector2(880f, 96f));
+            alarmText.fontStyle = FontStyles.Bold | FontStyles.UpperCase;
+            alarmText.characterSpacing = 6f;
+        }
+
+        private void BuildBottom()
+        {
+            var bottom = new Vector2(0.5f, 0f);
+            promptCard = UiFactory.Card(root, "Prompt", bottom, new Vector2(0f, 120f), new Vector2(900f, 68f), UiFactory.Surface);
+            promptKey = UiFactory.KeyCap(promptCard.transform, "E", new Vector2(0f, 0.5f), new Vector2(14f, 0f), 44f);
+            promptText = UiFactory.Label(promptCard.transform, string.Empty, 28f, new Vector2(0f, 0.5f), new Vector2(72f, 0f),
+                new Vector2(810f, 60f), UiFactory.Text, TextAlignmentOptions.MidlineLeft);
+
+            hintCard = UiFactory.Card(root, "Hint", bottom, new Vector2(0f, 200f), new Vector2(640f, 58f),
+                UiFactory.WithAlpha(UiFactory.Warning, 0.9f));
+            hintText = UiFactory.Label(hintCard.transform, string.Empty, 28f, Vector2.zero, new Vector2(620f, 58f));
+            hintText.color = UiFactory.TextDark;
+            hintText.fontStyle = FontStyles.Bold;
+
+            abilityCard = UiFactory.Card(root, "Ability", Vector2.zero, new Vector2(Margin, Margin), new Vector2(380f, 100f), UiFactory.Surface);
+            Transform a = abilityCard.transform;
+            UiFactory.KeyCap(a, "Q", new Vector2(0f, 0.5f), new Vector2(20f, 8f), 56f);
+            UiFactory.Caption(a, UIText.LaserPing, new Vector2(0f, 1f), new Vector2(96f, -16f), new Vector2(260f, 30f),
+                TextAlignmentOptions.MidlineLeft);
+            abilityStatus = UiFactory.Label(a, string.Empty, 28f, new Vector2(0f, 1f), new Vector2(96f, -42f), new Vector2(260f, 34f),
+                UiFactory.Text, TextAlignmentOptions.MidlineLeft);
+            abilityStatus.fontStyle = FontStyles.Bold;
+            abilityBar = UiFactory.Bar(a, "Cooldown", new Vector2(0f, 0f), new Vector2(96f, 14f), new Vector2(260f, 8f),
+                UiFactory.RoleColor(RoleType.Prism));
+        }
+
+        private Image[] Frame(string name, float width)
+        {
+            var edges = new Image[4];
+            Vector2[,] anchors =
             {
-                Edge(new Vector2(0f, 1f), new Vector2(1f, 1f)), Edge(new Vector2(0f, 0f), new Vector2(1f, 0f)),
-                Edge(new Vector2(0f, 0f), new Vector2(0f, 1f)), Edge(new Vector2(1f, 0f), new Vector2(1f, 1f))
+                { new Vector2(0f, 1f), new Vector2(1f, 1f) }, { new Vector2(0f, 0f), new Vector2(1f, 0f) },
+                { new Vector2(0f, 0f), new Vector2(0f, 1f) }, { new Vector2(1f, 0f), new Vector2(1f, 1f) }
             };
+            for (int i = 0; i < 4; i++)
+            {
+                Image edge = UiFactory.Rect(root, name, anchors[i, 0], Vector2.zero, Vector2.zero, Color.clear);
+                RectTransform rect = edge.rectTransform;
+                rect.anchorMin = anchors[i, 0];
+                rect.anchorMax = anchors[i, 1];
+                rect.pivot = anchors[i, 0];
+                rect.sizeDelta = new Vector2(i >= 2 ? width : 0f, i < 2 ? width : 0f);
+                edges[i] = edge;
+            }
+            return edges;
         }
 
         private void OnDestroy()
@@ -91,27 +175,50 @@ namespace HalfSeen.UI
             if (watchedLoot != null) watchedLoot.ValueChanged -= OnLootValueChanged;
         }
 
-        private static void Pin(RectTransform rect, Vector2 anchor, Vector2 position)
-        {
-            rect.anchorMin = rect.anchorMax = rect.pivot = anchor;
-            rect.anchoredPosition = position;
-        }
-
         private void ShowNotAtlasHint()
         {
-            hint.text = UIText.OnlyAtlasCanCarry;
+            hintText.text = UIText.OnlyAtlasCanCarry;
             hintUntil = Time.time + HintSeconds;
         }
 
         private void ShowPingBanner(int player)
         {
-            banner.text = UIText.PingBy(player);
+            bannerText.text = UIText.PingBy(player);
             bannerUntil = Time.time + config.pingDuration;
         }
 
         private void OnLootValueChanged(float previous, float next)
         {
             if (next < previous) flashUntil = Time.time + FlashSeconds;
+        }
+
+        private void Update()
+        {
+            PlayerIdentity me = PlayerIdentity.Local;
+            RoundManager round = RoundManager.Instance;
+            bool show = me != null && me.Role != RoleType.None && round != null && round.Phase == RoundPhase.Heist;
+            root.gameObject.SetActive(show);
+            if (!show) return;
+
+            UpdateRole(me.Role);
+            timer.text = UIText.TimeLeft(round.SecondsLeft);
+            timer.color = round.SecondsLeft <= TimerWarningSeconds ? UiFactory.Danger : UiFactory.Text;
+            UpdateLoot();
+            UpdatePanel();
+            UpdatePrompt();
+            UpdateAbility(me.Role);
+            banner.gameObject.SetActive(Time.time < bannerUntil);
+            hintCard.gameObject.SetActive(Time.time < hintUntil);
+        }
+
+        private void UpdateRole(RoleType role)
+        {
+            if (role == shownRole) return;
+            shownRole = role;
+            Color color = UiFactory.RoleColor(role);
+            badge.color = color;
+            roleName.text = UIText.RoleName(role);
+            foreach (Image edge in frame) edge.color = UiFactory.WithAlpha(color, FrameAlpha);
         }
 
         private void UpdateLoot()
@@ -123,55 +230,60 @@ namespace HalfSeen.UI
                 watchedLoot = loot;
                 if (loot != null) loot.ValueChanged += OnLootValueChanged;
             }
+            lootCard.gameObject.SetActive(loot != null);
+            if (loot == null) return;
 
-            lootValue.gameObject.SetActive(loot != null);
-            if (loot != null)
-            {
-                lootValue.text = loot.IsShattered ? UIText.LootShattered : UIText.LootValue(loot.Value, loot.Fraction);
-                float flash = Mathf.Clamp01((flashUntil - Time.time) / FlashSeconds);
-                lootValue.color = Color.Lerp(Color.white, new Color(1f, 0.2f, 0.2f), loot.IsShattered ? 1f : flash);
-            }
+            float fraction = loot.Fraction;
+            Color condition = fraction >= CrackedFrom ? UiFactory.Accent : fraction >= GlowFrom ? UiFactory.Warning : UiFactory.Danger;
+            lootValue.text = loot.IsShattered ? UIText.LootShattered : UIText.Dollars(loot.Value);
+            lootPercent.text = UIText.Percent(fraction);
+            lootBar.color = condition;
+            UiFactory.SetBar(lootBar, fraction);
+
+            float flash = loot.IsShattered ? 1f : Mathf.Clamp01((flashUntil - Time.time) / FlashSeconds);
+            lootCard.color = Color.Lerp(UiFactory.Surface, UiFactory.WithAlpha(UiFactory.Danger, 0.85f), flash);
+            lootValue.color = Color.Lerp(UiFactory.Text, Color.white, flash);
+        }
+
+        private void UpdatePanel()
+        {
             CodePanel panel = CodePanel.Instance;
-            prompt.text = panel != null && panel.LocalPlayerAtPanel ? UIText.PanelPrompt : CarryInteractor.Prompt;
-            panelLog.text = panel != null ? panel.LogLine : string.Empty;
+            string log = panel != null ? panel.LogLine : string.Empty;
+            logCard.gameObject.SetActive(log.Length > 0);
+            logText.text = log;
+
             bool alarmOn = panel != null && panel.AlarmActive;
-            alarmText.gameObject.SetActive(alarmOn);
+            alarmCard.gameObject.SetActive(alarmOn);
+            float pulse = Mathf.Sin(Time.time * 8f) * 0.5f + 0.5f;
+            foreach (Image edge in alarmFrame) edge.color = alarmOn ? UiFactory.WithAlpha(UiFactory.Danger, 0.35f + 0.45f * pulse) : Color.clear;
             if (alarmOn) alarmText.text = UIText.Alarm(config.alarmPenaltySeconds);
-            banner.gameObject.SetActive(Time.time < bannerUntil);
-            PlayerIdentity me = PlayerIdentity.Local;
-            bool prism = me != null && me.Role == RoleType.Prism;
-            ability.gameObject.SetActive(prism);
-            if (prism)
-                ability.text = LaserPing.LocalCooldownLeft > 0f ? UIText.PingCooldown(LaserPing.LocalCooldownLeft) : UIText.PingReady;
-            hint.gameObject.SetActive(Time.time < hintUntil);
         }
 
-        private Image Edge(Vector2 min, Vector2 max)
+        /// <summary>Prompts written as "E  text" get a key cap for the first letter.</summary>
+        private void UpdatePrompt()
         {
-            RectTransform edge = UiFactory.Anchored(root, "Frame", min, Vector2.zero, Vector2.zero, Color.clear);
-            edge.anchorMin = min;
-            edge.anchorMax = max;
-            edge.sizeDelta = new Vector2(min.x == max.x ? FrameWidth : 0f, min.y == max.y ? FrameWidth : 0f);
-            return edge.GetComponent<Image>();
+            CodePanel panel = CodePanel.Instance;
+            string text = panel != null && panel.LocalPlayerAtPanel ? UIText.PanelPrompt : CarryInteractor.Prompt;
+            promptCard.gameObject.SetActive(!string.IsNullOrEmpty(text));
+            if (string.IsNullOrEmpty(text)) return;
+
+            bool hasKey = text.Length > 3 && text[1] == ' ' && text[2] == ' ';
+            promptKey.transform.parent.gameObject.SetActive(hasKey);
+            promptKey.text = hasKey ? text.Substring(0, 1) : string.Empty;
+            promptText.text = hasKey ? text.Substring(3) : text;
+            promptText.rectTransform.anchoredPosition = new Vector2(hasKey ? 72f : 24f, 0f);
         }
 
-        private void Update()
+        private void UpdateAbility(RoleType role)
         {
-            PlayerIdentity me = PlayerIdentity.Local;
-            RoundManager round = RoundManager.Instance;
-            bool show = me != null && me.Role != RoleType.None && round != null && round.Phase == RoundPhase.Heist;
-            root.gameObject.SetActive(show);
-            if (!show) return;
-
-            timer.text = UIText.TimeLeft(round.SecondsLeft);
-            UpdateLoot();
-            if (me.Role == shownRole) return;
-
-            shownRole = me.Role;
-            Color color = UiFactory.RoleColor(shownRole);
-            badge.color = color;
-            roleName.text = UIText.RoleName(shownRole);
-            foreach (Image edge in frame) edge.color = new Color(color.r, color.g, color.b, FrameAlpha);
+            bool prism = role == RoleType.Prism;
+            abilityCard.gameObject.SetActive(prism);
+            if (!prism) return;
+            float left = LaserPing.LocalCooldownLeft;
+            float total = config.pingDuration + config.pingCooldown;
+            abilityStatus.text = left > 0f ? UIText.Seconds(left) : UIText.Ready;
+            abilityStatus.color = left > 0f ? UiFactory.TextMuted : UiFactory.Text;
+            UiFactory.SetBar(abilityBar, 1f - left / total);
         }
     }
 }

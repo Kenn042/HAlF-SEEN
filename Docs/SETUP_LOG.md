@@ -115,3 +115,12 @@ Verified with 3 windows (`-hs-code`): only the CIPHER client shows the code (the
 ### Test
 Play `Title.unity`, HOST, START. Press F2 until you are CIPHER, go into the side room east of the antechamber and read the code. Walk to the keypad left of the vault door, look at it, type the code, Enter. Try a wrong code first to hear the alarm.
 Removed (with Kenan's OK): the Phase 4 layer test cubes and their materials `LayerTest_LaserVisuals.mat` / `LayerTest_CipherUV.mat`; the real lasers and UV wall replace them.
+
+## UI style pass (before Phase 8, Kenan's request)
+`UiFactory` now has one style for every screen: palette (dark surfaces, gold accent, role colours), rounded cards and buttons with hover/pressed colours, a dark gradient background, input field styling, progress bars, key caps and dots. The rounded, circle and gradient sprites are generated at runtime, so there are no UI assets.
+- Title: pitch and the three role cards on the left, HOST / join / QUIT card on the right.
+- Lobby: host IP in large gold text, three player slots with the player colour and YOU / HOST / READY / WAITING tags, "Waiting for players 2/3" when Start is not yet allowed.
+- Briefing: card with a role-colour stripe, role name, tagline, goal, controls and a countdown bar.
+- HUD: role badge, timer pill (red under 30 s), loot card with a condition bar (gold / orange / red), ping banner and panel log pills, crosshair, prompt with a key cap, PRISM ability card with a cooldown bar, pulsing red frame during the alarm.
+New UIText strings for these; `LanLobby.MinPlayersToStart`; `PlayerIdentity.ColorFor`. Removed the old unused `UIText.LobbySlot`, `LootValue`, `PingReady`, `PingCooldown`.
+Auto test: `-hs-ui folder` saves title, lobby, briefing and HUD screenshots. Screenshots in `Docs/ui/`.
