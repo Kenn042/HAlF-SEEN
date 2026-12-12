@@ -2,6 +2,7 @@ using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using FishNet.Transporting;
 using HalfSeen.Core;
+using HalfSeen.Round;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -55,6 +56,13 @@ namespace HalfSeen.Player
 
         private void ReadMouse()
         {
+            // The vote and result screens need a free cursor.
+            RoundManager round = RoundManager.Instance;
+            if (round != null && (round.Phase == RoundPhase.Vote || round.Phase == RoundPhase.Result))
+            {
+                if (Cursor.lockState != CursorLockMode.None) SetCursorLocked(false);
+                return;
+            }
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
                 SetCursorLocked(false);
             else if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)

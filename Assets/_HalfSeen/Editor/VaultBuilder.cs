@@ -113,6 +113,7 @@ namespace HalfSeen.Editor
             zone.GetComponent<Collider>().isTrigger = true;
             Object.DestroyImmediate(zone.GetComponent<MeshRenderer>());
             Object.DestroyImmediate(zone.GetComponent<MeshFilter>());
+            zone.AddComponent<HalfSeen.Round.ExtractionLift>();
         }
 
         private static void BuildMarkers()

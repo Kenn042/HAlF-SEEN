@@ -141,6 +141,7 @@ namespace HalfSeen.Editor
 
             var round = new GameObject("RoundManager");
             round.AddComponent<NetworkObject>();
+            round.AddComponent<VoteManager>();
             Set(round.AddComponent<RoundManager>(), "config", config);
             LootBuilder.Build(config);
             LaserBuilder.Build(config);
@@ -149,6 +150,8 @@ namespace HalfSeen.Editor
             var ui = new GameObject("GameUI");
             Set(ui.AddComponent<HudUI>(), "config", config);
             Set(ui.AddComponent<BriefingUI>(), "config", config);
+            ui.AddComponent<VoteUI>();
+            ui.AddComponent<ResultUI>();
             EditorSceneManager.SaveScene(scene, GamePath);
             AssignSceneIds(scene);
             EditorSceneManager.SaveScene(scene, GamePath);

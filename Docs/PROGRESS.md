@@ -9,7 +9,7 @@
 | [x] | 5. Fragile loot and carrying | |
 | [x] | 6. Lasers and Laser Ping | |
 | [x] | 7. Cipher wall, code panel, alarm | |
-| [ ] | 8. Round manager, lift, Double Agent, vote, outcome, tests | |
+| [x] | 8. Round manager, lift, Double Agent, vote, outcome, tests | |
 | [ ] | 9. Split-screen replay | |
 | [ ] | 10. Stats, polish, build | |
 | [ ] | 11. Demo checklist | |

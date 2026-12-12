@@ -71,6 +71,76 @@ namespace HalfSeen.Core
             }
         }
 
+        // ----- Lift, Double Agent -----
+        public const string ExtractPrompt = "E  Ride the lift out with the loot";
+        public const string DoubleAgent = "DOUBLE AGENT";
+        public const string SecretRole = "YOUR ROLE  -  SECRETLY THE DOUBLE AGENT";
+        public const string TraitorGoal =
+            "You are the double agent. Make the loot arrive damaged or late, and do not get voted out. Nobody else knows.";
+
+        // ----- Vote -----
+        public const string Vote = "VOTE";
+        public const string VoteQuestion = "Who was the double agent?";
+        public const string NoTraitorOption = "There was no traitor";
+        public static string VotesCast(int cast, int of) => $"{cast}/{of} voted";
+        public static string YouVoted(string choice) => $"You voted: {choice}. Waiting for the others...";
+        public static string VoteEndsIn(int seconds) => $"Vote ends in {seconds}";
+        public static string VoteOption(int player, RoleType role) => $"{PlayerName(player)}  -  {RoleName(role)}";
+
+        public static string HeistEndLine(HeistEnd reason, float v, float startValue)
+        {
+            string value = $"{Dollars(v * startValue)} ({Percent(v)})";
+            switch (reason)
+            {
+                case HeistEnd.Extracted: return $"The loot reached the lift: {value}";
+                case HeistEnd.Shattered: return "The loot shattered. Nothing to sell.";
+                default:
+                    return v > 0f ? $"Time ran out with the loot on the lift: {value}" : "Time ran out. The loot never left the vault.";
+            }
+        }
+
+        // ----- Result -----
+        public const string Result = "RESULT";
+        public const string TeamPayout = "TEAM PAYOUT";
+        public const string AgentPayout = "AGENT PAYOUT";
+        public const string Votes = "VOTES";
+        public const string NoVote = "no vote";
+        public const string NoTraitorReveal = "There was no traitor.";
+        public const string PlayAgain = "PLAY AGAIN";
+        public const string WaitingForHostNext = "Waiting for the host...";
+        public static string TraitorReveal(int player, RoleType role) =>
+            $"The double agent was {PlayerName(player)} ({RoleName(role)})";
+        public static string VoteLine(string voter, string choice) => $"{voter}  ->  {choice}";
+        public static string ChoiceName(int choice) => choice == 0 ? NoTraitorOption : PlayerName(choice);
+
+        public static string OutcomeName(Outcome outcome)
+        {
+            switch (outcome)
+            {
+                case Outcome.CleanHeist: return "CLEAN HEIST";
+                case Outcome.TeamWin: return "TEAM WIN";
+                case Outcome.HiddenAgent: return "HIDDEN AGENT";
+                case Outcome.PyrrhicDraw: return "PYRRHIC DRAW";
+                case Outcome.AuditVictory: return "AUDIT VICTORY";
+                case Outcome.ParanoiaComedy: return "PARANOIA COMEDY";
+                default: return "FAILED HEIST";
+            }
+        }
+
+        public static string OutcomeLine(Outcome outcome)
+        {
+            switch (outcome)
+            {
+                case Outcome.CleanHeist: return "The loot came out almost perfect, and nobody got away with lying.";
+                case Outcome.TeamWin: return "The loot came out in one piece, more or less. The team gets paid.";
+                case Outcome.HiddenAgent: return "The loot came out, but the double agent fooled you and takes a cut.";
+                case Outcome.PyrrhicDraw: return "You caught the double agent, but the loot was ruined.";
+                case Outcome.AuditVictory: return "The loot was ruined and the double agent got away with it.";
+                case Outcome.ParanoiaComedy: return "There was no traitor. You voted out an innocent friend.";
+                default: return "No traitor, just a bad night. The loot was lost.";
+            }
+        }
+
         public const string YourRole = "YOUR ROLE";
         public const string Briefing = "BRIEFING";
         public static string StartsIn(int seconds) => $"The heist starts in {seconds}";

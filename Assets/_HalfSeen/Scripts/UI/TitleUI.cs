@@ -19,7 +19,7 @@ namespace HalfSeen.UI
 
         private void Start()
         {
-            RectTransform canvas = UiFactory.CreateCanvas("TitleCanvas");
+            RectTransform canvas = UiFactory.CreateCanvas(this, "TitleCanvas");
             UiFactory.GradientBackground(canvas);
             panel = UiFactory.Panel(canvas, "Title", Color.clear);
             BuildPitch();

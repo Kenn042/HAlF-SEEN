@@ -31,6 +31,7 @@ namespace HalfSeen.UI
         private RectTransform root;
         private Image badge;
         private TextMeshProUGUI roleName;
+        private TextMeshProUGUI agentTag;
         private TextMeshProUGUI timer;
         private Image lootCard;
         private TextMeshProUGUI lootValue;
@@ -61,7 +62,7 @@ namespace HalfSeen.UI
 
         private void Start()
         {
-            RectTransform canvas = UiFactory.CreateCanvas("HudCanvas");
+            RectTransform canvas = UiFactory.CreateCanvas(this, "HudCanvas");
             root = UiFactory.Panel(canvas, "Hud", Color.clear);
             frame = Frame("RoleFrame", FrameWidth);
             alarmFrame = Frame("AlarmFrame", AlarmFrameWidth);
@@ -83,6 +84,12 @@ namespace HalfSeen.UI
             roleName.color = UiFactory.TextDark;
             roleName.fontStyle = FontStyles.Bold;
             roleName.characterSpacing = 10f;
+
+            // Only the traitor's own machine ever shows this.
+            agentTag = UiFactory.Label(root, UIText.DoubleAgent, UiFactory.SmallSize, topLeft, new Vector2(Margin + 4f, -Margin - 70f),
+                new Vector2(300f, 34f), UiFactory.Danger, TextAlignmentOptions.MidlineLeft);
+            agentTag.fontStyle = FontStyles.Bold;
+            agentTag.characterSpacing = UiFactory.HeadingSpacing;
 
             Image timerCard = UiFactory.Card(root, "Timer", top, new Vector2(0f, -30f), new Vector2(210f, 78f), UiFactory.Surface);
             timer = UiFactory.Label(timerCard.transform, string.Empty, 50f, Vector2.zero, new Vector2(210f, 78f));
@@ -201,6 +208,7 @@ namespace HalfSeen.UI
             if (!show) return;
 
             UpdateRole(me.Role);
+            agentTag.gameObject.SetActive(round.LocalIsTraitor);
             timer.text = UIText.TimeLeft(round.SecondsLeft);
             timer.color = round.SecondsLeft <= TimerWarningSeconds ? UiFactory.Danger : UiFactory.Text;
             UpdateLoot();

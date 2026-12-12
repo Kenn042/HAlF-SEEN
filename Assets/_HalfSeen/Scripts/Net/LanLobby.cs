@@ -114,6 +114,17 @@ namespace HalfSeen.Net
             net.SceneManager.LoadGlobalScenes(load);
         }
 
+        /// <summary>Host only: "Play Again". Everyone goes back to the lobby without leaving the game.</summary>
+        public void ReturnToLobby()
+        {
+            if (!IsHost || !GameStarted) return;
+            GameStarted = false;
+            Debug.Log("[HALF-SEEN] Back to the lobby");
+            var load = new SceneLoadData(TitleScene) { ReplaceScenes = ReplaceOption.All };
+            net.SceneManager.LoadGlobalScenes(load);
+            Changed?.Invoke();
+        }
+
         private void OnServerState(ServerConnectionStateArgs args)
         {
             if (args.ConnectionState == LocalConnectionState.Started)

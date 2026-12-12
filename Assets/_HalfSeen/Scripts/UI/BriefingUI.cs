@@ -14,6 +14,7 @@ namespace HalfSeen.UI
 
         private RectTransform root;
         private Image stripe;
+        private TextMeshProUGUI roleCaption;
         private TextMeshProUGUI roleName;
         private TextMeshProUGUI tagline;
         private TextMeshProUGUI goal;
@@ -23,7 +24,7 @@ namespace HalfSeen.UI
 
         private void Start()
         {
-            RectTransform canvas = UiFactory.CreateCanvas("BriefingCanvas", 10);
+            RectTransform canvas = UiFactory.CreateCanvas(this, "BriefingCanvas", 10);
             root = UiFactory.Panel(canvas, "Briefing", Color.clear);
             UiFactory.GradientBackground(root).GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.97f);
 
@@ -35,7 +36,7 @@ namespace HalfSeen.UI
             stripe = UiFactory.Card(c, "Stripe", top, Vector2.zero, new Vector2(size.x, 12f), UiFactory.Accent);
 
             UiFactory.Caption(c, UIText.Briefing, top, new Vector2(0f, -60f), new Vector2(1100f, 40f));
-            UiFactory.Caption(c, UIText.YourRole, top, new Vector2(0f, -120f), new Vector2(1100f, 40f));
+            roleCaption = UiFactory.Caption(c, UIText.YourRole, top, new Vector2(0f, -120f), new Vector2(1100f, 40f));
             roleName = UiFactory.Label(c, string.Empty, 150f, top, new Vector2(0f, -150f), new Vector2(1100f, 170f), UiFactory.Text);
             roleName.fontStyle = FontStyles.Bold;
             roleName.characterSpacing = 16f;
@@ -67,7 +68,12 @@ namespace HalfSeen.UI
             roleName.text = UIText.RoleName(me.Role);
             roleName.color = color;
             tagline.text = UIText.RoleTagline(me.Role);
-            goal.text = UIText.RoleGoal(me.Role);
+            // The traitor's secret briefing (MASTER_PROMPT 7.5) arrives by TargetRpc to this machine only.
+            bool secret = round.LocalIsTraitor;
+            roleCaption.text = secret ? UIText.SecretRole : UIText.YourRole;
+            roleCaption.color = secret ? UiFactory.Danger : UiFactory.TextMuted;
+            goal.text = secret ? UIText.TraitorGoal : UIText.RoleGoal(me.Role);
+            goal.color = secret ? UiFactory.Danger : UiFactory.Text;
             controls.text = UIText.RoleControls(me.Role);
             countdown.text = UIText.StartsIn(round.SecondsLeft);
             countdownBar.color = color;

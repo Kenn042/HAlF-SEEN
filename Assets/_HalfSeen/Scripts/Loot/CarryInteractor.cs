@@ -2,6 +2,7 @@ using System;
 using FishNet.Object;
 using HalfSeen.Core;
 using HalfSeen.Player;
+using HalfSeen.Round;
 using UnityEngine;
 
 namespace HalfSeen.Loot
@@ -59,6 +60,11 @@ namespace HalfSeen.Loot
         /// <summary>Owner only: what pressing E does right now.</summary>
         public void Interact()
         {
+            if (CanExtract())
+            {
+                RoundManager.Instance.RequestExtract();
+                return;
+            }
             FragileLoot loot = FragileLoot.Instance;
             if (loot == null || loot.IsShattered) return;
 
@@ -76,6 +82,15 @@ namespace HalfSeen.Loot
             loot.RequestPickUp();
         }
 
+        /// <summary>ATLAS stands on the lift with the loot aboard (MASTER_PROMPT 7.7).</summary>
+        private bool CanExtract()
+        {
+            RoundManager round = RoundManager.Instance;
+            ExtractionLift lift = ExtractionLift.Instance;
+            return identity.Role == RoleType.Atlas && round != null && round.Phase == RoundPhase.Heist &&
+                   lift != null && lift.Contains(transform.position) && lift.LootAboard;
+        }
+
         private bool LootInReach(FragileLoot loot)
         {
             if (Vector3.Distance(eye.position, loot.transform.position) > config.interactRange) return false;
@@ -90,7 +105,8 @@ namespace HalfSeen.Loot
         {
             if (!IsOwner) return;
             FragileLoot loot = FragileLoot.Instance;
-            if (loot == null || loot.IsShattered) Prompt = string.Empty;
+            if (CanExtract()) Prompt = UIText.ExtractPrompt;
+            else if (loot == null || loot.IsShattered) Prompt = string.Empty;
             else if (IsCarrying) Prompt = UIText.DropLoot;
             else if (!loot.IsCarried && LootInReach(loot))
                 Prompt = identity.Role == RoleType.Atlas ? UIText.PickUpLoot : UIText.OnlyAtlasCanCarry;

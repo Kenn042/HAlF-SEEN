@@ -18,6 +18,9 @@ namespace HalfSeen.Net
     /// "-hs-ui folder" saves title, lobby, briefing and HUD screenshots into that folder;
     /// "-hs-code" runs the code test (a non-CIPHER player types a wrong code, then CIPHER types the right one);
     /// "-hs-laser" runs the laser test (PRISM pings, CIPHER walks into a beam, the host drops the loot into one);
+    /// Round test: "-hs-traitor prism|cipher|none" fixes the traitor (host); "-hs-endheist 0.8" ends the heist
+    /// with that V (host); "-hs-extract" walks host-ATLAS onto the lift with the loot and presses E;
+    /// "-hs-vote prism|cipher|atlas|none|self" votes for that role; "-hs-again" presses Play Again and plays a second round.
     /// "-hs-carry" runs the loot test (ATLAS lifts, sets down, then rams a wall; others try to lift).
     /// </summary>
     public class NetAutoTest : MonoBehaviour
@@ -39,6 +42,18 @@ namespace HalfSeen.Net
         private bool briefingShot;
         private bool hudShot;
         private float briefingSince = -1f;
+        private float endHeistV = -1f;
+        private bool extractTest;
+        private string voteFor;
+        private bool again;
+        private int starts;
+        private bool roundTest;
+        private bool voteRunning;
+        private bool extractRunning;
+        private bool resultSeen;
+        private bool resultHandled;
+        private bool againShot;
+        private RoundPhase lastPhase = RoundPhase.Waiting;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
@@ -58,6 +73,20 @@ namespace HalfSeen.Net
             test.codeTest = Array.IndexOf(args, "-hs-code") >= 0;
             int ui = Array.IndexOf(args, "-hs-ui");
             if (ui >= 0) test.uiFolder = args[ui + 1];
+            int traitor = Array.IndexOf(args, "-hs-traitor");
+            if (traitor >= 0)
+            {
+                string t = args[traitor + 1];
+                RoundManager.DevTraitor = t == "prism" ? TraitorOverride.Prism
+                    : t == "cipher" ? TraitorOverride.Cipher : TraitorOverride.NoTraitor;
+            }
+            int end = Array.IndexOf(args, "-hs-endheist");
+            if (end >= 0) test.endHeistV = float.Parse(args[end + 1], System.Globalization.CultureInfo.InvariantCulture);
+            test.extractTest = Array.IndexOf(args, "-hs-extract") >= 0;
+            int vote = Array.IndexOf(args, "-hs-vote");
+            if (vote >= 0) test.voteFor = args[vote + 1];
+            test.again = Array.IndexOf(args, "-hs-again") >= 0;
+            test.roundTest = test.endHeistV >= 0f || test.extractTest || test.voteFor != null || test.again;
             int atlas = Array.IndexOf(args, "-hs-atlas");
             if (atlas >= 0) test.forceAtlas = int.Parse(args[atlas + 1]);
             test.StartCoroutine(test.Connect(join >= 0 ? args[join + 1] : null));
@@ -79,9 +108,14 @@ namespace HalfSeen.Net
         {
             LanLobby lobby = LanLobby.Instance;
             if (lobby == null) return;
-            if (startAt > 0 && lobby.PlayerCount >= startAt && lobby.CanStart) lobby.StartGame();
+            if (startAt > 0 && lobby.PlayerCount >= startAt && lobby.CanStart && starts < (again ? 2 : 1))
+            {
+                starts++;
+                lobby.StartGame();
+            }
 
             RoundManager round = RoundManager.Instance;
+            if (roundTest) RoundTest(lobby, round);
             if (uiFolder != null) TakeUiShots(lobby, round);
             if (forceAtlas > 0 && round != null && round.IsServerInitialized && round.Phase == RoundPhase.Briefing)
                 ForceAtlas();
@@ -114,7 +148,7 @@ namespace HalfSeen.Net
                 }
                 if (me != null && Time.time < sprintUntil) me.Move(new Vector2(0f, 5.5f));
             }
-            else if (me != null && heist && !laserTest && !codeTest && shotPath == null) me.Move(new Vector2(0f, Mathf.Sin(Time.time) * 2f));
+            else if (me != null && heist && !laserTest && !codeTest && !roundTest && shotPath == null) me.Move(new Vector2(0f, Mathf.Sin(Time.time) * 2f));
 
             if (Time.time < nextLog) return;
             nextLog = Time.time + 1f;
@@ -291,6 +325,123 @@ namespace HalfSeen.Net
             yield return new WaitForSeconds(2f);
             foreach (LaserEmitter laser in LaserEmitter.All)
                 Debug.Log($"[HALF-SEEN] TEST laser {laser.name} at {laser.transform.position:F2}");
+        }
+
+        private void RoundTest(LanLobby lobby, RoundManager round)
+        {
+            string me = "p" + lobby.LocalPlayerNumber;
+            if (round == null)
+            {
+                // Back in the lobby after Play Again.
+                if (resultSeen && lobby.InLobby && !againShot)
+                {
+                    againShot = true;
+                    Debug.Log($"[HALF-SEEN] TEST back in lobby players={lobby.PlayerCount} canStart={lobby.CanStart}");
+                    if (uiFolder != null) StartCoroutine(Shot(System.IO.Path.Combine(uiFolder, $"lobby_again_{me}.png"), 0.5f));
+                }
+                return;
+            }
+
+            if (round.Phase != lastPhase)
+            {
+                lastPhase = round.Phase;
+                if (round.Phase == RoundPhase.Briefing)
+                {
+                    heistSince = -1f;
+                    voteRunning = extractRunning = resultHandled = false;
+                    StartCoroutine(LogSecret(round));
+                }
+                if (round.Phase == RoundPhase.Vote && uiFolder != null)
+                    StartCoroutine(Shot(System.IO.Path.Combine(uiFolder, $"vote_{me}_r{starts}.png"), 0.8f));
+            }
+
+            bool heist = round.Phase == RoundPhase.Heist;
+            if (heist && round.IsServerInitialized && endHeistV >= 0f && heistSince >= 0f && Time.time - heistSince > 3f)
+                round.DevEndHeist(endHeistV);
+            FirstPersonController local = FirstPersonController.Local;
+            if (heist && extractTest && !extractRunning && local != null && heistSince >= 0f && Time.time - heistSince > 1f)
+            {
+                extractRunning = true;
+                StartCoroutine(RunExtractTest(local));
+            }
+            if (round.Phase == RoundPhase.Vote && voteFor != null && !voteRunning)
+            {
+                voteRunning = true;
+                StartCoroutine(RunVote());
+            }
+            if (round.Phase == RoundPhase.Result && round.Summary != null && !resultHandled)
+            {
+                resultHandled = true;
+                resultSeen = true;
+                RoundSummary s = round.Summary;
+                var votes = new System.Text.StringBuilder();
+                for (int i = 0; i < s.Voters.Length; i++) votes.Append($" P{s.Voters[i]}->{s.Choices[i]}");
+                Debug.Log($"[HALF-SEEN] TEST summary outcome={s.Outcome} V={s.V:F3} team={s.TeamPayout:F0} " +
+                          $"agent={s.AgentPayout:F0} traitor=P{s.Traitor} votes:{votes}");
+                if (uiFolder != null) StartCoroutine(Shot(System.IO.Path.Combine(uiFolder, $"result_{me}_r{starts}.png"), 1f));
+                if (again && lobby.IsHost && starts < 2) StartCoroutine(PlayAgainLater(lobby));
+            }
+        }
+
+        private IEnumerator LogSecret(RoundManager round)
+        {
+            yield return new WaitForSeconds(2f);
+            if (round != null) Debug.Log($"[HALF-SEEN] TEST secret isTraitor={round.LocalIsTraitor} role={PlayerIdentity.Local?.Role}");
+        }
+
+        private IEnumerator PlayAgainLater(LanLobby lobby)
+        {
+            yield return new WaitForSeconds(4f);
+            lobby.ReturnToLobby();
+        }
+
+        private IEnumerator RunVote()
+        {
+            yield return new WaitForSeconds(1.5f);
+            PlayerIdentity mine = PlayerIdentity.Local;
+            int choice = VoteCounter.NoTraitorChoice;
+            if (voteFor == "self") choice = mine.Number;
+            else if (voteFor != "none")
+            {
+                RoleType role = voteFor == "prism" ? RoleType.Prism : voteFor == "cipher" ? RoleType.Cipher : RoleType.Atlas;
+                PlayerIdentity target = Array.Find(PlayerIdentity.AllSortedByNumber(), p => p.Role == role);
+                if (target != null) choice = target.Number;
+            }
+            VoteManager.Instance.Vote(choice);
+            yield return new WaitForSeconds(1f);
+            if (voteFor == "self")
+            {
+                Debug.Log($"[HALF-SEEN] TEST self-vote accepted={VoteManager.Instance.LocalHasVoted}");
+                choice = VoteCounter.NoTraitorChoice;
+                VoteManager.Instance.Vote(choice);
+                yield return new WaitForSeconds(1f);
+            }
+            Debug.Log($"[HALF-SEEN] TEST voted {choice} accepted={VoteManager.Instance != null && VoteManager.Instance.LocalHasVoted} " +
+                      $"count={VoteManager.Instance?.VotesCast}/{VoteManager.Instance?.Voters}");
+        }
+
+        private IEnumerator RunExtractTest(FirstPersonController me)
+        {
+            PlayerIdentity identity = me.GetComponent<PlayerIdentity>();
+            FragileLoot loot = FragileLoot.Instance;
+            if (identity.Role != RoleType.Atlas || !loot.IsServerInitialized)
+            {
+                Debug.Log("[HALF-SEEN] TEST extract skipped: run it on host-ATLAS (-hs-atlas 1)");
+                yield break;
+            }
+            CarryInteractor carry = me.GetComponent<CarryInteractor>();
+            carry.Interact(); // not on the lift yet: must not end the heist
+            yield return new WaitForSeconds(0.5f);
+            Debug.Log($"[HALF-SEEN] TEST extract offLift phase={RoundManager.Instance.Phase}");
+
+            loot.Body.position = new Vector3(-12.5f, 0.6f, -3.8f);
+            loot.Body.linearVelocity = Vector3.zero;
+            Teleport(me, new Vector3(-12.5f, 0.05f, -5.5f), 0f);
+            yield return new WaitForSeconds(1.5f);
+            Debug.Log($"[HALF-SEEN] TEST extract prompt='{CarryInteractor.Prompt}' aboard={ExtractionLift.Instance.LootAboard} loot=${loot.Value:F0}");
+            carry.Interact();
+            yield return new WaitForSeconds(1f);
+            Debug.Log($"[HALF-SEEN] TEST extract phase={RoundManager.Instance.Phase} V={RoundManager.Instance.HeistV:F3}");
         }
 
         private void TakeUiShots(LanLobby lobby, RoundManager round)

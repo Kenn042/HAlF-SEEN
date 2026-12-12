@@ -159,7 +159,7 @@ namespace HalfSeen.Loot
             RemoveOwnership();
             ObserversShatter();
             Debug.Log("[HALF-SEEN] Loot shattered");
-            // Phase 8 ends the round with V = 0 here.
+            // RoundManager sees IsShattered and ends the heist with V = 0.
         }
 
         /// <summary>Server only: a fixed penalty, e.g. a laser hit. The point is in world space.</summary>

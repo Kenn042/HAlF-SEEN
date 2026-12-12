@@ -61,9 +61,11 @@ namespace HalfSeen.UI
 
         // ---------- Canvas and containers ----------
 
-        public static RectTransform CreateCanvas(string name, int sortingOrder = 0)
+        /// <summary>A screen canvas parented to its owner, so it lives and dies with the owner's scene.</summary>
+        public static RectTransform CreateCanvas(Component owner, string name, int sortingOrder = 0)
         {
             var go = new GameObject(name, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            go.transform.SetParent(owner.transform, false);
             var canvas = go.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = sortingOrder;
@@ -73,7 +75,8 @@ namespace HalfSeen.UI
             scaler.matchWidthOrHeight = 0.5f;
 
             if (EventSystem.current == null)
-                new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+                new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule))
+                    .transform.SetParent(owner.transform, false);
             return (RectTransform)go.transform;
         }
 

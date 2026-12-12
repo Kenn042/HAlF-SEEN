@@ -124,3 +124,23 @@ Removed (with Kenan's OK): the Phase 4 layer test cubes and their materials `Lay
 - HUD: role badge, timer pill (red under 30 s), loot card with a condition bar (gold / orange / red), ping banner and panel log pills, crosshair, prompt with a key cap, PRISM ability card with a cooldown bar, pulsing red frame during the alarm.
 New UIText strings for these; `LanLobby.MinPlayersToStart`; `PlayerIdentity.ColorFor`. Removed the old unused `UIText.LobbySlot`, `LootValue`, `PingReady`, `PingCooldown`.
 Auto test: `-hs-ui folder` saves title, lobby, briefing and HUD screenshots. Screenshots in `Docs/ui/`.
+
+## Phase 8: Round manager, lift, Double Agent, vote, outcome, tests
+- `RoundManager` (host) runs Briefing → Heist → Vote → Result. The heist ends when:
+  - ATLAS presses E on the lift with the loot aboard (`ExtractionLift` on `LiftZone`), giving V = value ÷ start;
+  - the loot shatters (V = 0);
+  - time runs out (V counts only if the loot is on the lift).
+- Double Agent (7.5): the host chooses a traitor only from PRISM or CIPHER, using `traitorChance` or `forceTraitorForDemo`. The traitor's number exists only in a private host field. Each player gets a TargetRpc saying only whether they themself are the traitor. The traitor's briefing shows a red secret goal and their HUD shows a small "DOUBLE AGENT" tag.
+- `VoteManager` + `VoteUI`: 30 s vote with one button per other player plus "There was no traitor". Everyone sees a live count of how many have voted, but not who voted for whom. The vote ends early once everyone has voted.
+- `VoteCounter` and `OutcomeResolver` are plain C#, exactly matching the 7.8 table.
+- `ResultUI` shows the outcome, a one-line explanation, team and agent payouts, the traitor (or "There was no traitor"), and who voted for whom. The host's PLAY AGAIN loads Title as a FishNet global scene, so everyone lands back in the lobby still connected.
+- The mouse cursor is free during Vote and Result.
+- Fix: UI canvases are now parented to their owner, so they leave with their scene. Before this, the lobby stayed visible behind round 2.
+- EditMode tests in batchmode: **34/34 passed**. They cover all 9 table rows, V at exactly 0.40 / 0.70 and just below, V = 0, ties, "No traitor" with a traitor present, self-vote, second vote, unknown voter, and roles.
+- 3-window tests (`-hs-traitor`, `-hs-endheist`, `-hs-extract`, `-hs-vote`, `-hs-again`):
+  - Host-ATLAS on the lift saw the prompt and E ended the heist with V = 0.964. E away from the lift did nothing.
+  - Traitor P2 voted for themself and was refused. Votes 1 against 1 → tie → HiddenAgent, $12,050 / $12,050.
+  - Traitor caught 2/3 at V 0.9 → CleanHeist, $22,500.
+  - No traitor at V 0.3 → FailedHeist.
+  - Play Again → lobby (3 players) → second round played through. Same summary on all 3 machines, 0 errors.
+- Screenshots in `Docs/phase8/`.
