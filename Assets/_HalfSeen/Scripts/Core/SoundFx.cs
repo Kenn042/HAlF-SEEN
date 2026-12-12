@@ -20,6 +20,34 @@ namespace HalfSeen.Core
 
         private static AudioClip[] clips;
         private static AudioSource flat;
+        private static AudioSource ambience;
+
+        public static void PlayAmbience()
+        {
+            if (ambience != null) return;
+            var go = new GameObject("VaultAmbience");
+            Object.DontDestroyOnLoad(go);
+            ambience = go.AddComponent<AudioSource>();
+            ambience.spatialBlend = 0f;
+            ambience.clip = VaultHum();
+            ambience.loop = true;
+            ambience.volume = 0.23f;
+            ambience.Play();
+        }
+
+        private static AudioClip VaultHum()
+        {
+            const int duration = 8;
+            var samples = new float[SampleRate * duration];
+            for (int i = 0; i < samples.Length; i++)
+            {
+                float phase = i * (2f * Mathf.PI / samples.Length);
+                float hum = 0.10f * Mathf.Sin(phase * 400f) + 0.05f * Mathf.Sin(phase * 800f);
+                float ventilation = 0.025f * Mathf.Sin(phase * 563f) * Mathf.Sin(phase * 3f);
+                samples[i] = hum * (0.8f + 0.2f * Mathf.Sin(phase)) + ventilation;
+            }
+            return Make("VaultHum", samples);
+        }
 
         public static void PlayAt(Sound sound, Vector3 point) => AudioSource.PlayClipAtPoint(Clip(sound), point, Volume);
 

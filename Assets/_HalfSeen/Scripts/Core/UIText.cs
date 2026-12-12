@@ -34,6 +34,9 @@ namespace HalfSeen.Core
         public const string IpPlaceholder = "Host IP, e.g. 192.168.0.10";
         public const string StartingHost = "Starting host...";
         public const string HostFailed = "Could not start the host. Is another game already running?";
+        public const string WebAddressPlaceholder = "wss://your-game-server.example";
+        public const string WebAddressInvalid = "Enter a WebSocket URL, without a path.";
+        public const string WebJoinFailed = "Could not connect to the game server.";
         public const string JoinFailed = "Could not connect. Check the IP and the firewall.";
         public const string RoomFull = "Room is full.";
         public const string GameInProgress = "That game has already started.";
