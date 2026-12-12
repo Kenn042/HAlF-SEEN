@@ -266,3 +266,29 @@ Auto test: `-hs-ui folder` saves title, lobby, briefing and HUD screenshots. Scr
   - laser paths OK (310 art renderers); 47/47 EditMode tests passed; dev build built;
   - 2-window code test: CIPHER reads 4392; the wrong code sounds the alarm; the right code opens the door (doorY 4.70); 0 errors.
   - Screenshots are in `Docs/art/D4/game/`.
+
+## Design D5: Zone A, bank hall (spawn room)
+- `Tools > HALF-SEEN > Art > Build Zone A (Bank Hall)` (`Editor/Art/ArtZoneA.cs`), also run by Create Network Scenes. It replaces `ART_ZoneA`.
+- The room stays 8 × 8 m (option a). The greybox `SpawnRoom_*` walls get plaster with their colliders kept. Art walls raise them to a 6 m ceiling, and a lintel closes the slot above the corridor ceiling.
+- Walls:
+  - dark wood wainscot to 1.1 m, with panel mouldings and a rail;
+  - marble skirting, a brass picture rail at 3.2 m, a plaster cornice with a wood lip.
+- Floor: light marble with a dark border band, a brass pinstripe and a medallion in front of the spawn line (dark disc, brass ring, light diamond, brass core). The layers are about 3 mm apart, which avoids z-fighting.
+- Columns: four at (±3.25, ±3.25), each a marble plinth, a 20-sided faceted shaft, brass rings, a flared capital and an abacus. Each is three merged meshes, with a capsule collider on Default.
+- Ceiling: plaster with a 3 × 3 coffer grid, wood beam edges and a brass rosette.
+- Doorway: a dark wood arch over the corridor opening, with a dark marble tympanum reading "VAULT / AUTHORISED PERSONNEL ONLY" in brass.
+- Teller counter on the south wall (z −3.2..−2.6, x ±2.5): wood body with panels and brass trim, marble top, three glass windows with brass posts and header, number plates 1–2–3 and banker's lamps. Its box collider is on Default and 1.9 m tall.
+- Other furniture:
+  - queue stanchions with sagging red ropes on the west side (one thin blocker collider);
+  - a bench on the east wall (collider);
+  - a wall clock at ten to two.
+- Sign: "VALEMONT RESERVE BANK" on a dark marble board in a brass frame, with a V monogram (two bars in a ring).
+- Light:
+  - a brass chandelier with a warm bowl and bulbs; one warm point light with soft shadows;
+  - six brass sconces, of which the four on the side walls give light;
+  - two fill lights.
+- Fix in Zone D (from D3): the "FIRE" cabinet text and the door sign texts were moved with `localPosition` under a rotated parent. After the scene was saved they came back at the world origin, which put mirrored "FIRE" text on the bank hall floor. They are now placed in world space when created.
+- `ArtPreview.GameViews` hides the `Lasers` root in editor renders, because laser lines only get their points at runtime. `ArtPreview.BankViews` renders to `Docs/art/D5/`.
+- Verified:
+  - laser paths OK (555 art renderers); 47/47 EditMode tests passed; dev build built (180 MB);
+  - 2-window run: both players spawn at x −2 and 0, z −1.5; 0 errors. Screenshot in `Docs/art/D5/game/`.

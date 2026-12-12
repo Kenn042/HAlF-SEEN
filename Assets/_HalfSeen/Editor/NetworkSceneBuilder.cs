@@ -162,6 +162,7 @@ namespace HalfSeen.Editor
             CipherBuilder.Build(config);
             Art.ArtZoneD.BuildInto();
             Art.ArtZoneC.BuildInto();
+            Art.ArtZoneA.BuildInto();
 
             var ui = new GameObject("GameUI");
             Set(ui.AddComponent<HudUI>(), "config", config);

@@ -225,9 +225,8 @@ namespace HalfSeen.Editor.Art
             Place(door, "Panel", ArtMeshBuilder.Box(new Vector3(1.04f, 2.12f, 0.04f), 1f), "SteelPainted", new Vector3(0f, 1.06f, 0.02f));
             Place(door, "PushBar", ArtMeshBuilder.Box(new Vector3(0.7f, 0.05f, 0.05f), 1f), "SteelBrushed", new Vector3(0.05f, 1.0f, 0.07f));
             Place(door, "Sign", ArtMeshBuilder.Box(new Vector3(0.34f, 0.12f, 0.01f), 1f), "PaintWhite", new Vector3(0f, 1.75f, 0.045f));
-            var text = ArtKit.Text(door, label, Vector3.zero, Quaternion.identity, 1.1f, new Color(0.1f, 0.1f, 0.1f), 0.34f);
-            text.transform.localPosition = new Vector3(0f, 1.75f, 0.051f);
-            text.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            ArtKit.Text(door, label, door.TransformPoint(new Vector3(0f, 1.75f, 0.051f)),
+                door.rotation * Quaternion.Euler(0f, 180f, 0f), 1.1f, new Color(0.1f, 0.1f, 0.1f), 0.34f);
         }
 
         private static void ExtinguisherCabinet(Transform root, Vector3 wallPoint)
@@ -239,9 +238,10 @@ namespace HalfSeen.Editor.Art
             Place(cabinet, "Box", ArtMeshBuilder.Box(new Vector3(0.5f, 0.8f, 0.16f), 1f), "PaintRed", new Vector3(0f, 1.3f, 0.08f));
             Place(cabinet, "Window", ArtMeshBuilder.Box(new Vector3(0.36f, 0.5f, 0.01f), 1f), "Glass", new Vector3(0f, 1.35f, 0.165f));
             Place(cabinet, "Extinguisher", ArtMeshBuilder.Cylinder(0.075f, 0.45f, 14, 1f), "PaintRed", new Vector3(0f, 1.3f, 0.09f));
-            var text = ArtKit.Text(cabinet, "FIRE", Vector3.zero, Quaternion.identity, 1.6f, Color.white, 0.5f);
-            text.transform.localPosition = new Vector3(0f, 1.62f, 0.165f);
-            text.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            // Placed in world space at creation: a TMP RectTransform moved afterwards under a rotated parent
+            // came back at the origin after the scene was saved and reopened.
+            ArtKit.Text(cabinet, "FIRE", cabinet.TransformPoint(new Vector3(0f, 1.62f, 0.165f)),
+                cabinet.rotation * Quaternion.Euler(0f, 180f, 0f), 1.6f, Color.white, 0.5f);
         }
 
         private static void Grime(Transform root)

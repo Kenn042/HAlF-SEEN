@@ -87,6 +87,9 @@ namespace HalfSeen.Editor.Art
         public static void GameViews(string folder, params (string name, Vector3 eye, Vector3 target)[] views)
         {
             EditorSceneManager.OpenScene("Assets/_HalfSeen/Scenes/Game.unity");
+            // Laser lines only get their points at runtime; in the editor they sit at the origin.
+            GameObject lasers = GameObject.Find("Lasers");
+            if (lasers != null) lasers.SetActive(false);
             string output = "Docs/art/" + folder;
             Directory.CreateDirectory(output);
             bool async = EditorSettings.asyncShaderCompilation;
@@ -104,6 +107,13 @@ namespace HalfSeen.Editor.Art
             ("deposit_wall", new Vector3(-2.5f, 1.6f, 47f), new Vector3(5.8f, 1.3f, 50.5f)),
             ("code_panel", new Vector3(1.6f, 1.55f, 41.9f), new Vector3(2.2f, 1.45f, 43.8f)),
             ("cipher_room", new Vector3(13f, 1.6f, 37.5f), new Vector3(13f, 1.7f, 43.8f)));
+
+        public static void BankViews() => GameViews("D5",
+            ("hall_from_counter", new Vector3(0.4f, 1.65f, -2.1f), new Vector3(0f, 2.2f, 4f)),
+            ("hall_wide", new Vector3(-2.4f, 1.7f, 2.6f), new Vector3(1.2f, 1.6f, -3.8f)),
+            ("teller_counter", new Vector3(0.9f, 1.6f, -0.6f), new Vector3(-0.3f, 1.4f, -3.4f)),
+            ("ceiling_columns", new Vector3(0f, 1.6f, 0f), new Vector3(3.2f, 4.8f, 3.2f)),
+            ("spawn_view", new Vector3(0f, 1.65f, -1.5f), new Vector3(0f, 1.5f, 8f)));
 
         private static void Point(Vector3 position, Color color)
         {
