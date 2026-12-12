@@ -142,6 +142,7 @@ namespace HalfSeen.Editor
             var round = new GameObject("RoundManager");
             round.AddComponent<NetworkObject>();
             round.AddComponent<VoteManager>();
+            Set(round.AddComponent<HalfSeen.Replay.ReplayRecorder>(), "config", config);
             Set(round.AddComponent<RoundManager>(), "config", config);
             LootBuilder.Build(config);
             LaserBuilder.Build(config);
@@ -152,6 +153,8 @@ namespace HalfSeen.Editor
             Set(ui.AddComponent<BriefingUI>(), "config", config);
             ui.AddComponent<VoteUI>();
             ui.AddComponent<ResultUI>();
+            ui.AddComponent<HalfSeen.Replay.ReplayPlayer>();
+            ui.AddComponent<ReplayUI>();
             EditorSceneManager.SaveScene(scene, GamePath);
             AssignSceneIds(scene);
             EditorSceneManager.SaveScene(scene, GamePath);

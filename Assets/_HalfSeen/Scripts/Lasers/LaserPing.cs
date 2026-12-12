@@ -2,6 +2,7 @@ using FishNet.Object;
 using HalfSeen.Core;
 using HalfSeen.Player;
 using HalfSeen.Round;
+using HalfSeen.Replay;
 using UnityEngine;
 
 namespace HalfSeen.Lasers
@@ -56,6 +57,7 @@ namespace HalfSeen.Lasers
             if (RoundManager.Instance == null || RoundManager.Instance.Phase != RoundPhase.Heist) return;
             serverReadyAt = Time.time + config.pingDuration + config.pingCooldown;
             Debug.Log($"[HALF-SEEN] Laser Ping by P{identity.Number}");
+            ReplayRecorder.ServerEvent(ReplayEventType.Ping, identity.Number, transform.position);
             ObserversPing();
         }
 

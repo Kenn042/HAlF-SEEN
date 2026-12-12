@@ -21,6 +21,8 @@ namespace HalfSeen.Net
     /// Round test: "-hs-traitor prism|cipher|none" fixes the traitor (host); "-hs-endheist 0.8" ends the heist
     /// with that V (host); "-hs-extract" walks host-ATLAS onto the lift with the loot and presses E;
     /// "-hs-vote prism|cipher|atlas|none|self" votes for that role; "-hs-again" presses Play Again and plays a second round.
+    /// "-hs-endafter 12" sets when -hs-endheist fires (s into the heist); "-hs-replay" makes the host open the
+    /// replay after the result, and everyone saves replay screenshots into the -hs-ui folder.
     /// "-hs-carry" runs the loot test (ATLAS lifts, sets down, then rams a wall; others try to lift).
     /// </summary>
     public class NetAutoTest : MonoBehaviour
@@ -43,6 +45,9 @@ namespace HalfSeen.Net
         private bool hudShot;
         private float briefingSince = -1f;
         private float endHeistV = -1f;
+        private float endAfter = 3f;
+        private bool replayTest;
+        private bool replayHandled;
         private bool extractTest;
         private string voteFor;
         private bool again;
@@ -83,10 +88,13 @@ namespace HalfSeen.Net
             int end = Array.IndexOf(args, "-hs-endheist");
             if (end >= 0) test.endHeistV = float.Parse(args[end + 1], System.Globalization.CultureInfo.InvariantCulture);
             test.extractTest = Array.IndexOf(args, "-hs-extract") >= 0;
+            int after = Array.IndexOf(args, "-hs-endafter");
+            if (after >= 0) test.endAfter = float.Parse(args[after + 1], System.Globalization.CultureInfo.InvariantCulture);
+            test.replayTest = Array.IndexOf(args, "-hs-replay") >= 0;
             int vote = Array.IndexOf(args, "-hs-vote");
             if (vote >= 0) test.voteFor = args[vote + 1];
             test.again = Array.IndexOf(args, "-hs-again") >= 0;
-            test.roundTest = test.endHeistV >= 0f || test.extractTest || test.voteFor != null || test.again;
+            test.roundTest = test.replayTest || test.endHeistV >= 0f || test.extractTest || test.voteFor != null || test.again;
             int atlas = Array.IndexOf(args, "-hs-atlas");
             if (atlas >= 0) test.forceAtlas = int.Parse(args[atlas + 1]);
             test.StartCoroutine(test.Connect(join >= 0 ? args[join + 1] : null));
@@ -356,7 +364,7 @@ namespace HalfSeen.Net
             }
 
             bool heist = round.Phase == RoundPhase.Heist;
-            if (heist && round.IsServerInitialized && endHeistV >= 0f && heistSince >= 0f && Time.time - heistSince > 3f)
+            if (heist && round.IsServerInitialized && endHeistV >= 0f && heistSince >= 0f && Time.time - heistSince > endAfter)
                 round.DevEndHeist(endHeistV);
             FirstPersonController local = FirstPersonController.Local;
             if (heist && extractTest && !extractRunning && local != null && heistSince >= 0f && Time.time - heistSince > 1f)
@@ -379,7 +387,13 @@ namespace HalfSeen.Net
                 Debug.Log($"[HALF-SEEN] TEST summary outcome={s.Outcome} V={s.V:F3} team={s.TeamPayout:F0} " +
                           $"agent={s.AgentPayout:F0} traitor=P{s.Traitor} votes:{votes}");
                 if (uiFolder != null) StartCoroutine(Shot(System.IO.Path.Combine(uiFolder, $"result_{me}_r{starts}.png"), 1f));
-                if (again && lobby.IsHost && starts < 2) StartCoroutine(PlayAgainLater(lobby));
+                if (replayTest && lobby.IsHost) StartCoroutine(ShowReplayLater(round));
+                else if (again && lobby.IsHost && starts < 2) StartCoroutine(PlayAgainLater(lobby));
+            }
+            if (round.Phase == RoundPhase.Replay && !replayHandled)
+            {
+                replayHandled = true;
+                StartCoroutine(WatchReplay(me));
             }
         }
 
@@ -387,6 +401,39 @@ namespace HalfSeen.Net
         {
             yield return new WaitForSeconds(2f);
             if (round != null) Debug.Log($"[HALF-SEEN] TEST secret isTraitor={round.LocalIsTraitor} role={PlayerIdentity.Local?.Role}");
+        }
+
+        private IEnumerator ShowReplayLater(RoundManager round)
+        {
+            yield return new WaitForSeconds(3f);
+            round.ServerShowReplay();
+        }
+
+        private IEnumerator WatchReplay(string me)
+        {
+            yield return new WaitForSeconds(0.5f);
+            HalfSeen.Replay.ReplayPlayer player = HalfSeen.Replay.ReplayPlayer.Instance;
+            HalfSeen.Replay.ReplayRecorder recorder = HalfSeen.Replay.ReplayRecorder.Instance;
+            var data = recorder != null ? recorder.Data : null;
+            Debug.Log($"[HALF-SEEN] TEST replay active={player != null && player.Active} duration={player?.Duration:F1} " +
+                      $"frames={data?.Buffer.Count} events={data?.Buffer.EventCount} views={player?.Panels.Count}");
+            if (data != null)
+            {
+                var b = data.Buffer;
+                var line = new System.Text.StringBuilder();
+                for (int i = 0; i < b.EventCount; i++)
+                {
+                    var e = b.GetEvent(i);
+                    line.Append($" {e.Type}@{e.Time:F2}/P{e.Player}");
+                }
+                var row = new float[data.Layout.Stride];
+                b.CopyFrame(b.Count / 2, row);
+                Debug.Log($"[HALF-SEEN] TEST replay events:{line} midFrame t={row[0]:F2} p0=({row[1]:F2},{row[2]:F2},{row[3]:F2}) " +
+                          $"loot=${row[data.Layout.LootAt + 7]:F0}");
+            }
+            if (uiFolder == null) yield break;
+            yield return Shot(System.IO.Path.Combine(uiFolder, $"replay_{me}_a.png"), 3f);
+            yield return Shot(System.IO.Path.Combine(uiFolder, $"replay_{me}_b.png"), 3f);
         }
 
         private IEnumerator PlayAgainLater(LanLobby lobby)

@@ -4,6 +4,7 @@ using HalfSeen.Core;
 using HalfSeen.Loot;
 using HalfSeen.Player;
 using HalfSeen.Round;
+using HalfSeen.Replay;
 using UnityEngine;
 
 namespace HalfSeen.Lasers
@@ -32,6 +33,8 @@ namespace HalfSeen.Lasers
 
         /// <summary>Where the beam ends on this machine (for tests and the replay later).</summary>
         public Vector3 BeamEnd { get; private set; }
+        public LineRenderer Beam => beam;
+        public LineRenderer PingOutline => pingOutline;
         public string BlockedBy { get; private set; } = string.Empty;
 
         private void Awake()
@@ -84,6 +87,7 @@ namespace HalfSeen.Lasers
                 TargetKnockback(player.Owner, back.normalized * config.laserKnockback);
             }
 
+            ReplayRecorder.ServerEvent(ReplayEventType.LaserHit, player != null ? player.Number : 0, hit.point);
             string target = hitLoot ? "loot" : player != null ? $"P{player.Number}" : hit.collider.name;
             Debug.Log($"[HALF-SEEN] Laser {name} hit {target}{(hitLoot || hitCarrier ? " (penalty)" : "")}");
             ObserversHitFx(hit.point);

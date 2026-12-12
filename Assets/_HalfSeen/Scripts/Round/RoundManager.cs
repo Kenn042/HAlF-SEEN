@@ -8,6 +8,7 @@ using HalfSeen.Core;
 using HalfSeen.Loot;
 using HalfSeen.Player;
 using HalfSeen.Roles;
+using HalfSeen.Replay;
 using UnityEngine;
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
 using UnityEngine.InputSystem;
@@ -52,6 +53,8 @@ namespace HalfSeen.Round
         public bool PlayersCanMove => Phase == RoundPhase.Heist;
         public float VoteSeconds => config.voteSeconds;
         public float StartValue => config.lootStartValue;
+        public bool ReplayEnabled => config.replayEnabled;
+        public float PingDuration => config.pingDuration;
 
         /// <summary>True only on the traitor's own machine.</summary>
         public bool LocalIsTraitor { get; private set; }
@@ -159,6 +162,7 @@ namespace HalfSeen.Round
             heistV = Mathf.Clamp01(v);
             Debug.Log($"[HALF-SEEN] Heist over: {reason}, V = {heistV:F3}");
             ObserversHeistEnded(reason, heistV);
+            if (ReplayRecorder.Instance != null) ReplayRecorder.Instance.ServerSend();
 
             var numbers = new List<int>();
             foreach (PlayerIdentity p in PlayerIdentity.AllSortedByNumber()) numbers.Add(p.Number);
@@ -215,6 +219,13 @@ namespace HalfSeen.Round
                 Choices = choices ?? Array.Empty<int>()
             };
             SummaryChanged?.Invoke();
+        }
+
+        /// <summary>Host only: everyone watches the replay after the result.</summary>
+        public void ServerShowReplay()
+        {
+            if (!IsServerInitialized || Phase != RoundPhase.Result || !config.replayEnabled) return;
+            Enter(RoundPhase.Replay, 0f);
         }
 
         // ---------- Clock ----------

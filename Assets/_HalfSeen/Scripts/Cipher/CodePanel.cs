@@ -6,6 +6,7 @@ using HalfSeen.Core;
 using HalfSeen.Player;
 using HalfSeen.Round;
 using TMPro;
+using HalfSeen.Replay;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -122,6 +123,8 @@ namespace HalfSeen.Cipher
             if (Vector3.Distance(player.transform.position, transform.position) > config.interactRange * 2f) return;
 
             bool correct = CipherWall.Instance != null && code == CipherWall.Instance.ServerCode;
+            ReplayRecorder.ServerEvent(correct ? ReplayEventType.PanelEntry : ReplayEventType.WrongCode,
+                player.Number, transform.position);
             int secondsLeft = round.SecondsLeft;
             if (correct)
             {

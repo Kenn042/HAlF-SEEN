@@ -5,6 +5,7 @@ using FishNet.Object.Synchronizing;
 using HalfSeen.Core;
 using HalfSeen.Player;
 using HalfSeen.Round;
+using HalfSeen.Replay;
 using UnityEngine;
 
 namespace HalfSeen.Loot
@@ -153,6 +154,7 @@ namespace HalfSeen.Loot
             value.Value = Mathf.Max(0f, value.Value - amount);
             Debug.Log($"[HALF-SEEN] Loot {reason}: -${amount:F0}, now ${value.Value:F0}");
             ObserversShowCrack(localPoint, localNormal);
+            ReplayRecorder.ServerEvent(ReplayEventType.LootDamage, 0, transform.TransformPoint(localPoint));
 
             if (value.Value > 0f) return;
             shattered.Value = true;

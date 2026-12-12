@@ -141,6 +141,28 @@ namespace HalfSeen.Core
             }
         }
 
+        // ----- Replay -----
+        public const string WatchReplay = "WATCH REPLAY";
+        public const string ReplayTitle = "REPLAY  -  WHAT EVERYONE REALLY SAW";
+        public const string Pause = "PAUSE";
+        public const string PlayButton = "PLAY";
+        public const string Restart = "RESTART";
+        public const string Skip = "SKIP";
+        public const string ReplayLoading = "Loading the replay...";
+        public static string ReplayTime(float now, float total) => $"{now:F1} / {total:F1} s";
+        public static string ReplayEventName(int type, int player)
+        {
+            string who = player > 0 ? "  " + PlayerName(player) : string.Empty;
+            switch (type)
+            {
+                case 0: return "LASER HIT" + who;
+                case 1: return "LOOT DAMAGED";
+                case 2: return "CODE ENTERED" + who;
+                case 3: return "WRONG CODE" + who;
+                default: return "LASER PING" + who;
+            }
+        }
+
         public const string YourRole = "YOUR ROLE";
         public const string Briefing = "BRIEFING";
         public static string StartsIn(int seconds) => $"The heist starts in {seconds}";

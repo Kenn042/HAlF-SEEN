@@ -25,6 +25,8 @@ namespace HalfSeen.Player
         private float lastSentPitch;
 
         public Transform Eye => eye;
+        /// <summary>Current pitch in degrees (smoothed for remote players).</summary>
+        public float Pitch => pitch;
         public Camera EyeCamera => eyeCamera;
 
         /// <summary>Owner only. Used by the automatic test.</summary>
@@ -58,7 +60,8 @@ namespace HalfSeen.Player
         {
             // The vote and result screens need a free cursor.
             RoundManager round = RoundManager.Instance;
-            if (round != null && (round.Phase == RoundPhase.Vote || round.Phase == RoundPhase.Result))
+            if (round != null && (round.Phase == RoundPhase.Vote || round.Phase == RoundPhase.Result ||
+                                  round.Phase == RoundPhase.Replay))
             {
                 if (Cursor.lockState != CursorLockMode.None) SetCursorLocked(false);
                 return;

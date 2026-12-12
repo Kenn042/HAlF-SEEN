@@ -144,3 +144,17 @@ Auto test: `-hs-ui folder` saves title, lobby, briefing and HUD screenshots. Scr
   - No traitor at V 0.3 → FailedHeist.
   - Play Again → lobby (3 players) → second round played through. Same summary on all 3 machines, 0 errors.
 - Screenshots in `Docs/phase8/`.
+
+## Phase 9: Split-screen replay
+- `ReplayBuffer` (plain C#): a fixed ring of float rows. With 3 players and 4 lasers that is 450 frames × 48 floats, and nothing grows after it is built. It holds up to 64 events in its own ring, can export the frames oldest first, and quantises each field to shorts (time 1 ms, positions 1 cm, angles 0.01°, rotation /30000, value $1). `ReplayLayout` says where each value sits.
+- `ReplayRecorder` (host, on the RoundManager object):
+  - samples at `replayHz` during the heist: each player's eye position, yaw and pitch; the loot's pose and value; each laser's start and beam end;
+  - records events from lasers, loot damage, the code panel and Laser Ping;
+  - when the heist ends, sends the replay in 8 KB chunks. FishNet 4.7.5 refuses split messages bigger than `TransportManager.MaximumClientPacketSize` (20,480 bytes). A full 15 s window is 42 KB, sent as 6 chunks.
+- `ReplayPlayer` (every machine): hides the real players, loot and beams, and builds ghosts (coloured players, a copy of the loot mesh, beams on LaserVisuals, and ping outlines visible to everyone while a ping is active). It shows one camera per player side by side, ordered PRISM / CIPHER / ATLAS, each with that role's culling mask, so only the PRISM view shows the beams.
+- `ReplayUI`: a role label on each view and a red DOUBLE AGENT tag on the traitor's view, a timeline with coloured event markers and a playhead, the event just passed ("LASER HIT Player 2"), the loot value at that moment, and Pause / Restart / Skip. Skip on the host returns everyone to the lobby; on a client it only leaves the replay.
+- Result screen: the host gets WATCH REPLAY next to PLAY AGAIN when `replayEnabled` is on.
+- EditMode tests: 42/42 passed, including 8 new ReplayBuffer tests (wrapping, export order, lookup, event ring, quantise round-trip and clamp, size).
+- 3-window tests:
+  - Run 1, 12 s heist: 284 frames and 5 events reached all three machines, and each showed 3 views. Screenshots in `Docs/phase9/`.
+  - Run 2, after a sampling fix: 450 frames = 15.0 s, 42.2 KB in 6 chunks, identical on all three. 0 errors.

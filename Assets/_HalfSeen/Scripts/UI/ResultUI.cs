@@ -25,6 +25,7 @@ namespace HalfSeen.UI
         private TextMeshProUGUI reveal;
         private TextMeshProUGUI voteList;
         private Button playAgain;
+        private Button replay;
         private TextMeshProUGUI waiting;
 
         private void Start()
@@ -68,8 +69,10 @@ namespace HalfSeen.UI
             voteList = UiFactory.Label(c, string.Empty, 30f, top, new Vector2(0f, -612f), new Vector2(1060f, 140f), UiFactory.Text);
             voteList.lineSpacing = 18f;
 
+            replay = UiFactory.Button(c, UIText.WatchReplay, bottom, new Vector2(-220f, 40f), new Vector2(420f, 76f),
+                () => RoundManager.Instance.ServerShowReplay(), true);
             playAgain = UiFactory.Button(c, UIText.PlayAgain, bottom, new Vector2(0f, 40f), new Vector2(420f, 76f),
-                () => LanLobby.Instance.ReturnToLobby(), true);
+                () => LanLobby.Instance.ReturnToLobby(), false);
             waiting = UiFactory.Label(c, UIText.WaitingForHostNext, UiFactory.BodySize, bottom, new Vector2(0f, 56f),
                 new Vector2(1000f, 44f), UiFactory.TextMuted);
         }
@@ -100,6 +103,9 @@ namespace HalfSeen.UI
 
             bool host = LanLobby.Instance != null && LanLobby.Instance.IsHost;
             playAgain.gameObject.SetActive(host);
+            replay.gameObject.SetActive(host && round.ReplayEnabled);
+            // Side by side when both show, centred when only Play Again does.
+            ((RectTransform)playAgain.transform).anchoredPosition = new Vector2(round.ReplayEnabled ? 220f : 0f, 40f);
             waiting.gameObject.SetActive(!host);
         }
 
