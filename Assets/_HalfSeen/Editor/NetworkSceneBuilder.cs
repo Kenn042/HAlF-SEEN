@@ -160,6 +160,7 @@ namespace HalfSeen.Editor
             LootBuilder.Build(config);
             LaserBuilder.Build(config);
             CipherBuilder.Build(config);
+            Art.ArtZoneD.BuildInto();
 
             var ui = new GameObject("GameUI");
             Set(ui.AddComponent<HudUI>(), "config", config);
@@ -173,6 +174,7 @@ namespace HalfSeen.Editor
             EditorSceneManager.SaveScene(scene, GamePath);
             AssignSceneIds(scene);
             EditorSceneManager.SaveScene(scene, GamePath);
+            Art.LaserPathValidator.Run();
         }
 
         private static void CreateTitleScene(BalanceConfig config, NetworkObject player)

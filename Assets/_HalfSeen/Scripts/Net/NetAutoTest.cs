@@ -35,6 +35,7 @@ namespace HalfSeen.Net
         private bool carryRunning;
         private float sprintUntil;
         private int forceAtlas;
+        private int forcePrism;
         private bool laserTest;
         private bool laserRunning;
         private bool codeTest;
@@ -97,6 +98,8 @@ namespace HalfSeen.Net
             test.roundTest = test.replayTest || test.endHeistV >= 0f || test.extractTest || test.voteFor != null || test.again;
             int atlas = Array.IndexOf(args, "-hs-atlas");
             if (atlas >= 0) test.forceAtlas = int.Parse(args[atlas + 1]);
+            int prism = Array.IndexOf(args, "-hs-prism");
+            if (prism >= 0) test.forcePrism = int.Parse(args[prism + 1]);
             test.StartCoroutine(test.Connect(join >= 0 ? args[join + 1] : null));
         }
 
@@ -127,6 +130,8 @@ namespace HalfSeen.Net
             if (uiFolder != null) TakeUiShots(lobby, round);
             if (forceAtlas > 0 && round != null && round.IsServerInitialized && round.Phase == RoundPhase.Briefing)
                 ForceAtlas();
+            if (forcePrism > 0 && round != null && round.IsServerInitialized && round.Phase == RoundPhase.Briefing)
+                ForcePrism();
             bool heist = round != null && round.Phase == RoundPhase.Heist;
             if (heist && heistSince < 0f) heistSince = Time.time;
             if (shotPath != null && !laserTest && heist && Time.time - heistSince > 2f)
@@ -536,6 +541,25 @@ namespace HalfSeen.Net
                 Debug.Log($"[HALF-SEEN] TEST forced ATLAS to P{forceAtlas}");
             }
             forceAtlas = 0;
+        }
+
+        /// <summary>Host only: makes player number forcePrism PRISM (for screenshots of the lasers).</summary>
+        private void ForcePrism()
+        {
+            PlayerIdentity[] players = PlayerIdentity.AllSortedByNumber();
+            PlayerIdentity wanted = Array.Find(players, p => p.Number == forcePrism);
+            if (wanted == null) return;
+            if (wanted.Role != RoleType.Prism)
+            {
+                RoleType old = wanted.Role;
+                PlayerIdentity current = Array.Find(players, p => p.Role == RoleType.Prism);
+                PlayerIdentity other = current ?? Array.Find(players, p => p != wanted);
+                wanted.ServerSetRole(RoleType.Prism);
+                if (other != null && (current != null || old == RoleType.Atlas)) other.ServerSetRole(old);
+                if (HalfSeen.Cipher.CipherWall.Instance != null) HalfSeen.Cipher.CipherWall.Instance.ServerSendCode();
+                Debug.Log($"[HALF-SEEN] TEST forced PRISM to P{forcePrism}");
+            }
+            forcePrism = 0;
         }
 
         /// <summary>Tilts the view at a mouse-like 40 degrees per second.</summary>

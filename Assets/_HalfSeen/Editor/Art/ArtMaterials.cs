@@ -255,6 +255,12 @@ namespace HalfSeen.Editor.Art
             Emissive("M_EmissiveCold", new Color(0.8f, 0.92f, 1f), new Color(2.4f, 3f, 3.6f));
             Emissive("M_EmissiveRed", new Color(1f, 0.1f, 0.08f), new Color(4f, 0.25f, 0.15f));
 
+            Reset(Material("M_PaintYellow"), new Color(0.88f, 0.66f, 0.1f), 0.3f, 0f);
+            Reset(Material("M_PaintRed"), new Color(0.62f, 0.06f, 0.05f), 0.45f, 0f);
+            Reset(Material("M_PaintWhite"), new Color(0.86f, 0.86f, 0.84f), 0.25f, 0f);
+            Reset(Material("M_PlasticLight"), new Color(0.78f, 0.79f, 0.8f), 0.5f, 0f);
+            StainDecal();
+
             Material stripes = Material("M_HazardStripes");
             Reset(stripes, Color.white, 0.35f, 0.2f);
             stripes.SetTexture("_BaseMap", HazardTexture());
@@ -270,6 +276,47 @@ namespace HalfSeen.Editor.Art
             // URP enables _EMISSION only with the realtime flag; baked keeps it in lightmaps later.
             material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeIndirectEmission |
                                                MaterialGlobalIlluminationFlags.BakedEmissive;
+            EditorUtility.SetDirty(material);
+        }
+
+        private const int StainSize = 256;
+
+        /// <summary>A soft, blotchy grime decal for floors and walls (URP decal shader graph).</summary>
+        private static void StainDecal()
+        {
+            string texturePath = $"{GeneratedFolder}/Stain.png";
+            var texture = new Texture2D(StainSize, StainSize, TextureFormat.RGBA32, false);
+            var grime = new Color(0.12f, 0.1f, 0.08f);
+            for (int y = 0; y < StainSize; y++)
+                for (int x = 0; x < StainSize; x++)
+                {
+                    float u = x / (float)StainSize, v = y / (float)StainSize;
+                    float edge = Mathf.Clamp01(1f - Vector2.Distance(new Vector2(u, v), new Vector2(0.5f, 0.5f)) * 2.1f);
+                    float noise = Mathf.PerlinNoise(u * 6f, v * 6f) * 0.65f + Mathf.PerlinNoise(u * 19f + 7f, v * 19f + 3f) * 0.35f;
+                    float alpha = Mathf.Clamp01((noise - 0.38f) * 2.4f) * Mathf.SmoothStep(0f, 1f, edge) * 0.75f;
+                    texture.SetPixel(x, y, new Color(grime.r, grime.g, grime.b, alpha));
+                }
+            File.WriteAllBytes(texturePath, texture.EncodeToPNG());
+            Object.DestroyImmediate(texture);
+            AssetDatabase.ImportAsset(texturePath);
+            Import(texturePath, TextureImporterType.Default, true, false);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(texturePath);
+            importer.alphaIsTransparency = true;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.SaveAndReimport();
+
+            Shader decal = Shader.Find("Shader Graphs/Decal");
+            if (decal == null) { Debug.LogWarning("[HALF-SEEN] URP decal shader not found; no stain decal."); return; }
+            string path = $"{MaterialFolder}/M_DecalStain.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(decal) { name = "M_DecalStain" };
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.shader = decal;
+            material.SetTexture("Base_Map", Load(texturePath));
+            material.enableInstancing = true;
             EditorUtility.SetDirty(material);
         }
 

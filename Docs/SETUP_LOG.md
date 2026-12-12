@@ -222,3 +222,25 @@ Auto test: `-hs-ui folder` saves title, lobby, briefing and HUD screenshots. Scr
 - `Tools > HALF-SEEN > Art > Preview Materials` (`ArtPreview.cs`) renders `Docs/art/D2/materials.png` and `materials_close.png`. It turns async shader compilation off and does a warm-up render first; without that, the first offscreen render came out wrong.
 - Textures: none provided yet, so all 9 materials use the fallback colours. Re-run Build Materials once the folders exist.
 - Bloom does not show in the offscreen preview render; it does in builds (D1).
+
+## Design D3: Zone D, security corridor
+- `Tools > HALF-SEEN > Art > Build Zone D (Corridor)` (`Editor/Art/ArtZoneD.cs`), also run by Create Network Scenes. It replaces `ART_ZoneD`.
+- Shell:
+  - The greybox boxes `LaserHall_*`, `Corridor_*`, `LaserPillar` and `Antechamber_S` have their renderers off but keep their colliders. In their place sit art boxes with metric UVs and the same size, so lasers and players behave exactly as before.
+  - Concrete floor slabs, a ceiling (3.0 m in the hall, 2.8 m in the corridor) and lintels over both doors.
+  - Dark skirting, a yellow wall band at 2.05–2.15 m, yellow floor lines, hazard stripes at both ends and a faded "B2" on the floor.
+- Services: cable trays on both walls with arms, hangers and four cables each; three pipe runs (brushed, painted, red sprinkler) with clamps and hangers.
+- Light:
+  - Fluorescent fixtures every 4 m, plus two in the corridor. Two tubes are off. One flickers through `Scripts/Art/LightFlicker.cs`, a visual-only component that uses a MaterialPropertyBlock.
+  - Point lights are cool white; two of them cast shadows.
+  - Two red emergency lamps with low-intensity red point lights near the vault end.
+- Details: stencil text "B2 - SECURE AREA", "NO ENTRY WITHOUT CLEARANCE" and "VAULT >"; 3 CCTV cameras with a red LED; 2 closed doors with signs; a fire extinguisher cabinet; grime decals (URP decal projector with the generated `M_DecalStain`). Every wall item sits outside the lasers' z bands, and everything above 2.0 m stays clear of the beams.
+- `Tools > HALF-SEEN > Validate Laser Paths` (`LaserPathValidator.cs`), also run at the end of Create Network Scenes and as `BatchTasks.ValidateLaserPaths`:
+  - samples each laser 9 times along its movement;
+  - reports any collider (any layer) and any ART_* renderer bounds before the greybox wall that should stop the beam.
+  - Result: OK, 4 lasers, 193 art renderers.
+- Test flag `-hs-prism N` (NetAutoTest, host only) forces a player to be PRISM, so screenshots show the beams.
+- Verified: 47/47 EditMode tests passed; dev build built; 2-window run (PRISM + ATLAS), 0 errors; beams end where they did before (east wall and pillar). Screenshots are in `Docs/art/D3/`.
+- Known issues, for D7:
+  - The ambient light is still the flat global grey.
+  - With the Laptop preset (20 m shadow distance), the far end of the ceiling could let some sun through.

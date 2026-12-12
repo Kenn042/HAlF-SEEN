@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-8318946255396569501
+--- !u!114 &-6829319938941581446
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
@@ -50,7 +50,7 @@ MonoBehaviour:
   dirtIntensity:
     m_OverrideState: 1
     m_Value: 0
---- !u!114 &-5474217895107791565
+--- !u!114 &-6763243588182815204
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
@@ -96,7 +96,7 @@ MonoBehaviour:
   maxNits:
     m_OverrideState: 1
     m_Value: 1000
---- !u!114 &-207386385809270270
+--- !u!114 &-5258407860723587991
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
@@ -137,11 +137,11 @@ MonoBehaviour:
   m_Name: PP_Global
   m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.VolumeProfile
   components:
-  - {fileID: -5474217895107791565}
-  - {fileID: -8318946255396569501}
-  - {fileID: 7482773371256184818}
-  - {fileID: -207386385809270270}
---- !u!114 &7482773371256184818
+  - {fileID: -6763243588182815204}
+  - {fileID: -6829319938941581446}
+  - {fileID: 5326754392012373140}
+  - {fileID: -5258407860723587991}
+--- !u!114 &5326754392012373140
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}

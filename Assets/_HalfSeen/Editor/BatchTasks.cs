@@ -15,6 +15,12 @@ namespace HalfSeen.Editor
             VaultPathCheck.Run();
         }
 
+        public static void ValidateLaserPaths()
+        {
+            EditorSceneManager.OpenScene(GameScene);
+            Art.LaserPathValidator.Run();
+        }
+
         /// <summary>Saves a top-down picture of Vault 01 to Docs/vault01_top.png.</summary>
         public static void SnapshotVault()
         {
