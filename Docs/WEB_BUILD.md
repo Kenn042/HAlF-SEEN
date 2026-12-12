@@ -1,16 +1,32 @@
-# HALF-SEEN Web deployment
+# HALF-SEEN Web multiplayer
 
-The Unity project targets 6000.7.0f1. The current game uses FishNet 4.7.5 with Tugboat, a Windows LAN host and direct IP joins. The Windows build is available from the existing Unity build menu. Browser multiplayer requires the work below before a Web build can be shared as playable.
+The project uses Unity 6000.7.0f1 and FishNet 4.7.5. The Web build connects to a Linux dedicated server over WebSockets. The first connected player leads the room and can start the round, play its replay and return to the lobby. The Windows LAN build still uses Tugboat.
 
-## Browser multiplayer requirements
+## Build
 
-1. Add a FishNet WebSocket transport compatible with the pinned FishNet version, such as [Bayou](https://github.com/FirstGearGames/Bayou). Make the Web client connect to a configured `wss://` endpoint. Keep the Windows LAN setup available for the jam build.
-2. Run a native Unity game server behind that endpoint. The current `LanLobby` starts a local client on the server and treats the server machine as the only player who can start a round. In the web setup, assign room leadership to a connected player and validate Start and Play Again requests on the server. Keep role, score and outcome decisions on the authoritative server.
-3. In Unity Hub, install Web Build Support for the project's Editor version. In the Editor, create a Web build profile with Title followed by Game. Use Build And Run to test. See [Unity Web build deployment](https://docs.unity.com/en-us/engine/6000.7/manual/platform-specific/webgl/building-distribution/deploying) for compression headers and decompression fallback.
-4. Serve the complete Web output over HTTPS with `index.html` and its adjacent build files. GitHub Pages can serve these files. The game server requires its own hosting and a reachable WebSocket endpoint.
+1. In Unity Hub, install Web Build Support and Linux Dedicated Server Build Support for Unity 6000.7.0f1.
+2. Download [Bayou 4.1.5](https://github.com/FirstGearGames/Bayou/releases/tag/4.1.5). Import `Bayou.4.1.5.unitypackage` from **Assets → Import Package → Custom Package**. Keep all components selected. The build copies Bayou into the built Title scene and the checked-in Title scene retains its LAN transport.
+3. Activate the **Linux Server** build profile and verify **Title** and **Game** appear in that order in the scene list. Run **Tools → HALF-SEEN → Build Linux Web Server**.
+4. Activate the **Web** profile and verify the same scene order. Run **Tools → HALF-SEEN → Build Web Client**. The menu enables decompression fallback for static hosts.
 
-## Playtest before publishing
+## Launch and publish
 
-- Launch the Windows build with two players. Walk, sprint, crouch and walk into a wall. Confirm first-person steps follow movement and the other player sees the suit animate without obscuring their own camera.
-- Open the hosted build in two separate desktop browser sessions and join the same endpoint. Verify that only the room leader can start, then play through briefing, heist, vote, result, replay and return to lobby.
-- Check pointer lock and audio after the first mouse click. Check that both clients can reconnect after leaving. Verify that the source of the WebSocket connection is the HTTPS page being published.
+- Start the executable in `Builds/HALF-SEEN-Server` on a Linux host with `-batchmode -nographics -logFile -`. It listens on WebSocket port 7770. Run one process per room.
+- For a local test, serve `Builds/HALF-SEEN-Web` over HTTP (for example, run `python3 -m http.server 8000` from that directory) and connect the browser client to `ws://localhost:7770`.
+- For public play, give the game server a TLS hostname and forward WebSocket traffic on port 443 to the Unity server on port 7770. When the proxy and Unity server run on the same machine, an example Caddy site is:
+
+  ```caddy
+  play.example.com {
+      reverse_proxy 127.0.0.1:7770
+  }
+  ```
+
+  Allow public HTTPS traffic to the proxy and restrict direct access to the Unity port. In the browser, enter the endpoint `wss://play.example.com` using your actual game hostname. Bayou expects an endpoint without a URL path.
+- Publish the complete contents of `Builds/HALF-SEEN-Web` to your site or GitHub Pages. Keep `index.html` beside the generated build directories. GitHub Pages hosts the client files. Run the Unity server on the Linux host.
+
+## Acceptance checks
+
+- Test the Windows build with two players. Check walking, sprinting, crouching, blocked movement, first-person step audio and the other player's animated suit.
+- Connect two browser sessions to the same server. Check that only the room leader starts the round. Play through briefing, heist, voting, results, replay and return to the lobby.
+- Disconnect the leader and confirm that the next connected player can control the room. Disconnect all players mid-round and rejoin to check the room resets.
+- Check that audio begins after the first interaction and that a click can lock the pointer during gameplay. Repeat over HTTPS with a secure WebSocket before sharing the game.
