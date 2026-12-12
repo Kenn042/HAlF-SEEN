@@ -7,7 +7,9 @@ namespace HalfSeen.Core
         PickUp,
         Drop,
         DoorOpen,
-        Lift
+        Lift,
+        StepLeft,
+        StepRight
     }
 
     /// <summary>Short sounds made in code (no audio assets). 3D at a point, or 2D for everyone.</summary>
@@ -21,7 +23,7 @@ namespace HalfSeen.Core
 
         public static void PlayAt(Sound sound, Vector3 point) => AudioSource.PlayClipAtPoint(Clip(sound), point, Volume);
 
-        public static void Play2D(Sound sound)
+        public static void Play2D(Sound sound, float volume = Volume)
         {
             if (flat == null)
             {
@@ -30,7 +32,7 @@ namespace HalfSeen.Core
                 flat = go.AddComponent<AudioSource>();
                 flat.spatialBlend = 0f;
             }
-            flat.PlayOneShot(Clip(sound), Volume);
+            flat.PlayOneShot(Clip(sound), volume);
         }
 
         private static AudioClip Clip(Sound sound)
@@ -42,7 +44,9 @@ namespace HalfSeen.Core
                     Notes("PickUp", new[] { 523f, 784f }, 0.07f),
                     Thud(),
                     Rumble(),
-                    Notes("Lift", new[] { 523f, 659f, 784f, 1047f }, 0.13f)
+                    Notes("Lift", new[] { 523f, 659f, 784f, 1047f }, 0.13f),
+                    Footstep("StepLeft", 41, 108f),
+                    Footstep("StepRight", 83, 96f)
                 };
             }
             return clips[(int)sound];
@@ -95,6 +99,23 @@ namespace HalfSeen.Core
                 samples[i] = (Mathf.Sin(2f * Mathf.PI * phase) * 0.7f + noise * 0.15f) * envelope * 0.6f;
             }
             return Make("DoorOpen", samples);
+        }
+
+        private static AudioClip Footstep(string name, int seed, float frequency)
+        {
+            var random = new System.Random(seed);
+            var samples = new float[Mathf.RoundToInt(SampleRate * 0.18f)];
+            float filteredNoise = 0f;
+            for (int i = 0; i < samples.Length; i++)
+            {
+                float time = i / (float)SampleRate;
+                float noise = (float)random.NextDouble() * 2f - 1f;
+                filteredNoise = Mathf.Lerp(filteredNoise, noise, 0.18f);
+                float impact = Mathf.Sin(2f * Mathf.PI * frequency * time) * Mathf.Exp(-35f * time);
+                float scuff = filteredNoise * Mathf.Exp(-22f * time);
+                samples[i] = (0.65f * impact + 0.35f * scuff) * Mathf.Clamp01(time * 300f);
+            }
+            return Make(name, samples);
         }
 
         private static AudioClip Make(string name, float[] samples)
