@@ -71,7 +71,7 @@ namespace HalfSeen.UI
         private static void OnSkip()
         {
             // The host takes everyone back to the lobby; a client just leaves the replay.
-            if (LanLobby.Instance != null && LanLobby.Instance.IsHost) LanLobby.Instance.ReturnToLobby();
+            if (LanLobby.Instance != null && LanLobby.Instance.IsRoomLeader) LanLobby.Instance.ReturnToLobby();
             else ReplayPlayer.Instance.Skip();
         }
 

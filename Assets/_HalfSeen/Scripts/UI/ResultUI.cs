@@ -76,7 +76,7 @@ namespace HalfSeen.UI
             voteList.lineSpacing = 18f;
 
             replay = UiFactory.Button(c, UIText.WatchReplay, bottom, new Vector2(-220f, 40f), new Vector2(420f, 76f),
-                () => RoundManager.Instance.ServerShowReplay(), true);
+                () => LanLobby.Instance.WatchReplay(), true);
             playAgain = UiFactory.Button(c, UIText.PlayAgain, bottom, new Vector2(0f, 40f), new Vector2(420f, 76f),
                 () => LanLobby.Instance.ReturnToLobby(), false);
             waiting = UiFactory.Label(c, UIText.WaitingForHostNext, UiFactory.BodySize, bottom, new Vector2(0f, 56f),
@@ -110,7 +110,7 @@ namespace HalfSeen.UI
             HalfSeen.Stats.RoundStats stats = HalfSeen.Stats.RoundLogger.Instance != null ? HalfSeen.Stats.RoundLogger.Instance.Stats : null;
             statList.text = stats != null ? StatLines(stats) : string.Empty;
 
-            bool host = LanLobby.Instance != null && LanLobby.Instance.IsHost;
+            bool host = LanLobby.Instance != null && LanLobby.Instance.IsRoomLeader;
             playAgain.gameObject.SetActive(host);
             replay.gameObject.SetActive(host && round.ReplayEnabled);
             // Side by side when both show, centred when only Play Again does.

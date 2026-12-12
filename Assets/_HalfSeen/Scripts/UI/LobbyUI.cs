@@ -34,15 +34,12 @@ namespace HalfSeen.UI
             title.fontStyle = FontStyles.Bold;
             title.characterSpacing = UiFactory.HeadingSpacing;
 
-            Image ipBox = UiFactory.Card(c, "IpBox", top, new Vector2(0f, -136f), new Vector2(660f, 116f), UiFactory.SurfaceRaised);
-            UiFactory.Caption(ipBox.transform, UIText.HostIpHint, top, new Vector2(0f, -14f), new Vector2(620f, 30f));
-            TextMeshProUGUI ip = UiFactory.Label(ipBox.transform, LocalAddress.Describe(), 38f, new Vector2(0.5f, 0f),
-                new Vector2(0f, 14f), new Vector2(620f, 50f), UiFactory.Accent);
-            ip.fontStyle = FontStyles.Bold;
+            if (!LanLobby.BrowserClient) BuildLanInfo(c, top);
 
             for (int i = 0; i < LanLobby.MaxPlayers; i++)
             {
-                Image slot = UiFactory.Card(c, "Slot" + (i + 1), top, new Vector2(0f, -280f - i * (SlotHeight + 14f)),
+                float firstSlot = LanLobby.BrowserClient ? 165f : 280f;
+                Image slot = UiFactory.Card(c, "Slot" + (i + 1), top, new Vector2(0f, -firstSlot - i * (SlotHeight + 14f)),
                     new Vector2(660f, SlotHeight), UiFactory.SurfaceRaised);
                 slotCards[i] = slot;
                 var left = new Vector2(0f, 0.5f);
@@ -67,6 +64,15 @@ namespace HalfSeen.UI
             Refresh();
         }
 
+        private static void BuildLanInfo(Transform card, Vector2 top)
+        {
+            Image ipBox = UiFactory.Card(card, "IpBox", top, new Vector2(0f, -136f), new Vector2(660f, 116f), UiFactory.SurfaceRaised);
+            UiFactory.Caption(ipBox.transform, UIText.HostIpHint, top, new Vector2(0f, -14f), new Vector2(620f, 30f));
+            TextMeshProUGUI ip = UiFactory.Label(ipBox.transform, LocalAddress.Describe(), 38f, new Vector2(0.5f, 0f),
+                new Vector2(0f, 14f), new Vector2(620f, 50f), UiFactory.Accent);
+            ip.fontStyle = FontStyles.Bold;
+        }
+
         private void OnDestroy()
         {
             if (LanLobby.Instance != null) LanLobby.Instance.Changed -= Refresh;
@@ -89,10 +95,10 @@ namespace HalfSeen.UI
                 slotCards[i].color = you ? UiFactory.SurfaceHover : UiFactory.SurfaceRaised;
             }
 
-            startButton.gameObject.SetActive(lobby.IsHost);
-            ((RectTransform)leaveButton.transform).anchoredPosition = new Vector2(lobby.IsHost ? 170f : 0f, 50f);
+            startButton.gameObject.SetActive(lobby.IsRoomLeader);
+            ((RectTransform)leaveButton.transform).anchoredPosition = new Vector2(lobby.IsRoomLeader ? 170f : 0f, 50f);
             startButton.interactable = lobby.CanStart;
-            footer.text = lobby.IsHost
+            footer.text = lobby.IsRoomLeader
                 ? (lobby.CanStart ? string.Empty : UIText.NeedPlayers(lobby.PlayerCount, lobby.MinPlayersToStart))
                 : UIText.WaitingForHost;
         }

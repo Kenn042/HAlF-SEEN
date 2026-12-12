@@ -9,6 +9,7 @@ namespace HalfSeen.UI
     /// <summary>Title screen: the pitch and the three roles on the left, host or join on the right.</summary>
     public class TitleUI : MonoBehaviour
     {
+        private const string LastWebServerKey = "HalfSeen.WebServer";
         private const string LastIpKey = "HalfSeen.LastIp";
         private static readonly Vector2 Left = new Vector2(0f, 0.5f);
         private static readonly Vector2 Centre = new Vector2(0.5f, 0.5f);
@@ -70,7 +71,21 @@ namespace HalfSeen.UI
             var field = new Vector2(520f, 76f);
 
             UiFactory.Caption(c, UIText.Play, top, new Vector2(0f, -40f), new Vector2(520f, 40f));
-            UiFactory.Button(c, UIText.Host, top, new Vector2(0f, -100f), field, () => LanLobby.Instance.Host(), true);
+            if (LanLobby.BrowserClient)
+            {
+                ipField = UiFactory.Input(c, UIText.WebAddressPlaceholder, top, new Vector2(0f, -190f), field);
+                ipField.text = PlayerPrefs.GetString(LastWebServerKey, string.Empty);
+                ipField.onSubmit.AddListener(_ => JoinClicked());
+                UiFactory.Button(c, UIText.Join, top, new Vector2(0f, -300f), field, JoinClicked, true);
+                status = BuildStatus();
+                return;
+            }
+
+            UiFactory.Button(c, UIText.Host, top, new Vector2(0f, -100f), field, () =>
+            {
+                SoundFx.PlayAmbience();
+                LanLobby.Instance.Host();
+            }, true);
 
             UiFactory.Rect(c, "DividerL", top, new Vector2(-205f, -232f), new Vector2(110f, 2f), UiFactory.Line);
             UiFactory.Rect(c, "DividerR", top, new Vector2(205f, -232f), new Vector2(110f, 2f), UiFactory.Line);
@@ -84,7 +99,12 @@ namespace HalfSeen.UI
 
             UiFactory.Label(c, UIText.YourIp(LocalAddress.Describe()), UiFactory.SmallSize, new Vector2(0.5f, 0f), new Vector2(0f, 30f),
                 new Vector2(560f, 40f), UiFactory.TextMuted);
-            status = UiFactory.Label(panel, string.Empty, UiFactory.BodySize, new Vector2(1f, 0.5f), new Vector2(-160f, -360f),
+            status = BuildStatus();
+        }
+
+        private TextMeshProUGUI BuildStatus()
+        {
+            return UiFactory.Label(panel, string.Empty, UiFactory.BodySize, new Vector2(1f, 0.5f), new Vector2(-160f, -360f),
                 new Vector2(620f, 60f), UiFactory.Accent);
         }
 
@@ -95,7 +115,8 @@ namespace HalfSeen.UI
 
         private void JoinClicked()
         {
-            PlayerPrefs.SetString(LastIpKey, ipField.text);
+            PlayerPrefs.SetString(LanLobby.BrowserClient ? LastWebServerKey : LastIpKey, ipField.text);
+            SoundFx.PlayAmbience();
             LanLobby.Instance.Join(ipField.text);
         }
 
