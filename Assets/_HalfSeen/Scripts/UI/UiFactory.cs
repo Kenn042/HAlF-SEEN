@@ -14,35 +14,44 @@ namespace HalfSeen.UI
     /// </summary>
     public static class UiFactory
     {
-        // ---------- Palette ----------
-        public static readonly Color Background = new Color(0.035f, 0.04f, 0.06f, 1f);
-        public static readonly Color BackgroundTop = new Color(0.08f, 0.1f, 0.16f, 1f);
-        public static readonly Color Surface = new Color(0.075f, 0.09f, 0.125f, 0.94f);
-        public static readonly Color SurfaceRaised = new Color(0.13f, 0.155f, 0.21f, 1f);
-        public static readonly Color SurfaceHover = new Color(0.19f, 0.225f, 0.3f, 1f);
-        public static readonly Color Line = new Color(1f, 1f, 1f, 0.08f);
-        public static readonly Color Text = new Color(0.93f, 0.94f, 0.97f, 1f);
-        public static readonly Color TextMuted = new Color(0.6f, 0.64f, 0.72f, 1f);
-        public static readonly Color TextDark = new Color(0.06f, 0.06f, 0.08f, 1f);
-        public static readonly Color Accent = new Color(1f, 0.78f, 0.25f, 1f);
-        public static readonly Color AccentHover = new Color(1f, 0.86f, 0.45f, 1f);
-        public static readonly Color Danger = new Color(1f, 0.27f, 0.22f, 1f);
-        public static readonly Color Warning = new Color(1f, 0.6f, 0.2f, 1f);
-        public static readonly Color Info = new Color(0.35f, 0.95f, 1f, 1f);
-        public static readonly Color Disabled = new Color(0.2f, 0.22f, 0.26f, 1f);
+        // ---------- Palette (design pass D8: navy, brass, off-white) ----------
+        public static readonly Color Background = Hex(0x0E1420);
+        public static readonly Color BackgroundTop = Hex(0x1A2436);
+        public static readonly Color Surface = WithAlpha(Hex(0x131B2B), 0.94f);
+        public static readonly Color SurfaceRaised = Hex(0x1E2940);
+        public static readonly Color SurfaceHover = Hex(0x2A3854);
+        public static readonly Color Line = WithAlpha(Hex(0xC9A45C), 0.28f);
+        public static readonly Color Text = Hex(0xEDE8DF);
+        public static readonly Color TextMuted = Hex(0x9C9A94);
+        public static readonly Color TextDark = Hex(0x0E1420);
+        public static readonly Color Accent = Hex(0xC9A45C);
+        public static readonly Color AccentHover = Hex(0xDDBC78);
+        public static readonly Color AccentPressed = Hex(0xA8864A);
+        public static readonly Color Frame = WithAlpha(Hex(0xC9A45C), 0.45f);
+        public static readonly Color Danger = Hex(0xE5484D);
+        public static readonly Color Warning = Hex(0xF0913A);
+        public static readonly Color Info = Hex(0x5FD3E6);
+        public static readonly Color Disabled = Hex(0x2A2F3A);
+
+        /// <summary>A colour from 0xRRGGBB.</summary>
+        public static Color Hex(int rgb) =>
+            new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, 1f);
 
         // ---------- Sizes ----------
         public const float Radius = 14f;
         public const float TitleSize = 150f;
         public const float HeadingSize = 54f;
         public const float BodySize = 30f;
-        public const float SmallSize = 24f;
+        public const float SmallSize = 26f;
         public const float ButtonTextSize = 30f;
         public const float HeadingSpacing = 12f;
 
         private const int SpriteSize = 64;
         private const int SpriteRadius = 20;
+        private const int FrameThickness = 3;
         private static Sprite rounded;
+        private static Sprite frame;
+        private static Sprite scrim;
         private static Sprite circle;
         private static Sprite gradient;
 
@@ -50,9 +59,9 @@ namespace HalfSeen.UI
         {
             switch (role)
             {
-                case RoleType.Prism: return new Color(1f, 0.3f, 0.33f);
-                case RoleType.Cipher: return new Color(0.35f, 0.6f, 1f);
-                case RoleType.Atlas: return new Color(1f, 0.8f, 0.25f);
+                case RoleType.Prism: return Hex(0xE5484D);
+                case RoleType.Cipher: return Hex(0x3E8BFF);
+                case RoleType.Atlas: return Hex(0xF5C842);
                 default: return Text;
             }
         }
@@ -114,7 +123,35 @@ namespace HalfSeen.UI
             image.pixelsPerUnitMultiplier = SpriteRadius / Radius;
             image.color = color;
             image.raycastTarget = false;
+            if (color == Surface) AddFrame(image);
             return image;
+        }
+
+        /// <summary>A thin brass outline that follows a card's rounded edge.</summary>
+        public static Image AddFrame(Image card)
+        {
+            RectTransform rect = NewRect(card.transform, "Frame");
+            Stretch(rect);
+            var line = rect.gameObject.AddComponent<Image>();
+            line.sprite = FrameSprite();
+            line.type = Image.Type.Sliced;
+            line.pixelsPerUnitMultiplier = card.pixelsPerUnitMultiplier;
+            line.color = Frame;
+            line.raycastTarget = false;
+            return line;
+        }
+
+        /// <summary>
+        /// A see-through backdrop for screens drawn over the 3D title scene: dark on the left where the
+        /// pitch text sits, lighter in the middle so the bank hall shows.
+        /// </summary>
+        public static RectTransform Scrim(Transform parent)
+        {
+            RectTransform rect = Panel(parent, "Scrim", Color.clear);
+            var image = rect.gameObject.AddComponent<Image>();
+            image.sprite = ScrimSprite();
+            image.raycastTarget = true;
+            return rect;
         }
 
         /// <summary>A plain rectangle (no rounding) at a point of its parent.</summary>
@@ -153,6 +190,7 @@ namespace HalfSeen.UI
             label.alignment = alignment;
             label.raycastTarget = false;
             label.textWrappingMode = TextWrappingModes.Normal;
+            UiFonts.Apply(label, size >= HeadingSize);
             return label;
         }
 
@@ -183,7 +221,7 @@ namespace HalfSeen.UI
             colors.normalColor = primary ? Accent : SurfaceRaised;
             colors.highlightedColor = primary ? AccentHover : SurfaceHover;
             colors.selectedColor = colors.normalColor;
-            colors.pressedColor = primary ? new Color(0.85f, 0.64f, 0.18f) : SurfaceRaised * 0.8f;
+            colors.pressedColor = primary ? AccentPressed : SurfaceRaised * 0.8f;
             colors.disabledColor = Disabled;
             colors.colorMultiplier = 1f;
             colors.fadeDuration = 0.08f;
@@ -228,6 +266,8 @@ namespace HalfSeen.UI
             placeholderText.fontStyle = FontStyles.Normal;
             placeholderText.alignment = TextAlignmentOptions.MidlineLeft;
             field.textComponent.color = Text;
+            UiFonts.Apply(field.textComponent, false);
+            UiFonts.Apply(placeholderText, false);
             field.textComponent.alignment = TextAlignmentOptions.MidlineLeft;
             return field;
         }
@@ -306,6 +346,49 @@ namespace HalfSeen.UI
             rounded = Sprite.Create(texture, new UnityEngine.Rect(0, 0, SpriteSize, SpriteSize), new Vector2(0.5f, 0.5f),
                 100f, 0, SpriteMeshType.FullRect, border);
             return rounded;
+        }
+
+        private static Sprite FrameSprite()
+        {
+            if (frame != null) return frame;
+            Texture2D texture = NewTexture(SpriteSize, SpriteSize);
+            var pixels = new Color32[SpriteSize * SpriteSize];
+            for (int y = 0; y < SpriteSize; y++)
+            for (int x = 0; x < SpriteSize; x++)
+            {
+                float dx = Mathf.Max(SpriteRadius - (x + 0.5f), (x + 0.5f) - (SpriteSize - SpriteRadius), 0f);
+                float dy = Mathf.Max(SpriteRadius - (y + 0.5f), (y + 0.5f) - (SpriteSize - SpriteRadius), 0f);
+                float outside = Mathf.Sqrt(dx * dx + dy * dy) - SpriteRadius; // < 0 inside the rounded edge
+                // A band FrameThickness wide just inside the edge, antialiased on both sides.
+                float alpha = Mathf.Clamp01(0.5f - outside) * Mathf.Clamp01(outside + FrameThickness + 0.5f);
+                pixels[y * SpriteSize + x] = new Color32(255, 255, 255, (byte)(alpha * 255f));
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            var border = new Vector4(SpriteRadius, SpriteRadius, SpriteRadius, SpriteRadius);
+            frame = Sprite.Create(texture, new UnityEngine.Rect(0, 0, SpriteSize, SpriteSize), new Vector2(0.5f, 0.5f),
+                100f, 0, SpriteMeshType.FullRect, border);
+            return frame;
+        }
+
+        private static Sprite ScrimSprite()
+        {
+            if (scrim != null) return scrim;
+            const int width = 256;
+            Texture2D texture = NewTexture(width, 1);
+            for (int x = 0; x < width; x++)
+            {
+                float t = x / (width - 1f);
+                // Dark behind the pitch (left), clearer over the hall (centre), a little darker behind the play card.
+                float alpha;
+                if (t < 0.42f) alpha = Mathf.Lerp(0.94f, 0.86f, t / 0.42f);
+                else if (t < 0.6f) alpha = Mathf.Lerp(0.86f, 0.36f, Mathf.SmoothStep(0f, 1f, (t - 0.42f) / 0.18f));
+                else alpha = Mathf.Lerp(0.36f, 0.62f, Mathf.SmoothStep(0f, 1f, (t - 0.6f) / 0.4f));
+                texture.SetPixel(x, 0, WithAlpha(Background, alpha));
+            }
+            texture.Apply();
+            scrim = Sprite.Create(texture, new UnityEngine.Rect(0, 0, width, 1), new Vector2(0.5f, 0.5f));
+            return scrim;
         }
 
         private static Sprite CircleSprite()

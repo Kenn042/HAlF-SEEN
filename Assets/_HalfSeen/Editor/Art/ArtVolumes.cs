@@ -35,6 +35,22 @@ namespace HalfSeen.Editor.Art
             Debug.Log("[HALF-SEEN] Art volumes built.");
         }
 
+        /// <summary>Title scene: the global look plus the bank hall grade everywhere.</summary>
+        public static void BuildTitle()
+        {
+            GameObject old = GameObject.Find(RootName);
+            if (old != null) Object.DestroyImmediate(old);
+            var root = new GameObject(RootName).transform;
+            foreach (var (name, profile, priority) in new[] { ("Global", ArtRender.GlobalProfile, 0f), ("BankHall", ArtRender.ZoneAProfile, ZonePriority) })
+            {
+                var volume = new GameObject(name).AddComponent<Volume>();
+                volume.transform.SetParent(root, false);
+                volume.isGlobal = true;
+                volume.priority = priority;
+                volume.sharedProfile = ArtRender.LoadProfile(profile);
+            }
+        }
+
         private static void Zone(Transform root, string name, string profile, float x0, float x1, float z0, float z1)
         {
             var go = new GameObject(name);

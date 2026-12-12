@@ -20,7 +20,9 @@ namespace HalfSeen.UI
         private void Start()
         {
             RectTransform canvas = UiFactory.CreateCanvas(this, "TitleCanvas");
-            UiFactory.GradientBackground(canvas);
+            // Over the 3D bank hall fly-through when the scene has one, otherwise the flat gradient.
+            if (FindAnyObjectByType<HalfSeen.Art.TitleFlythrough>() != null) UiFactory.Scrim(canvas);
+            else UiFactory.GradientBackground(canvas);
             panel = UiFactory.Panel(canvas, "Title", Color.clear);
             BuildPitch();
             BuildPlayCard();
@@ -37,9 +39,11 @@ namespace HalfSeen.UI
                 new Vector2(1000f, 180f), UiFactory.Text, TextAlignmentOptions.MidlineLeft);
             title.fontStyle = FontStyles.Bold;
             title.characterSpacing = 4f;
-            UiFactory.Rect(panel, "Underline", Left, new Vector2(x + 4f, 115f), new Vector2(140f, 6f), UiFactory.Accent);
-            UiFactory.Label(panel, UIText.Pitch, 40f, Left, new Vector2(x, 55f), new Vector2(1000f, 60f),
-                UiFactory.TextMuted, TextAlignmentOptions.MidlineLeft);
+            UiFactory.Rect(panel, "Underline", Left, new Vector2(x + 4f, 115f), new Vector2(140f, 4f), UiFactory.Accent);
+            UiFactory.Rect(panel, "Hairline", Left, new Vector2(x + 152f, 115f), new Vector2(520f, 1f), UiFactory.Line);
+            TextMeshProUGUI pitch = UiFactory.Label(panel, UIText.Pitch, 40f, Left, new Vector2(x, 55f), new Vector2(1000f, 60f),
+                UiFactory.Text, TextAlignmentOptions.MidlineLeft);
+            pitch.fontStyle = FontStyles.Italic;
 
             RoleType[] roles = { RoleType.Prism, RoleType.Cipher, RoleType.Atlas };
             for (int i = 0; i < roles.Length; i++)

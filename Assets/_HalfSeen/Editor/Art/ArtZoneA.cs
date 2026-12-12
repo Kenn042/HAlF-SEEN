@@ -38,10 +38,19 @@ namespace HalfSeen.Editor.Art
             LaserPathValidator.Run();
         }
 
-        public static void BuildInto()
+        public static void BuildInto() => Build(false);
+
+        /// <summary>
+        /// The same hall for the Title scene, which has no greybox: it builds its own lower walls and a
+        /// short corridor stub behind the arch.
+        /// </summary>
+        public static void BuildStandalone() => Build(true);
+
+        private static void Build(bool standalone)
         {
             Transform root = ArtKit.NewRoot(RootName);
-            Shell(root);
+            if (standalone) StandaloneShell(root);
+            Shell(root, standalone);
             Floor(root);
             Columns(root);
             Ceilings(root);
@@ -55,9 +64,28 @@ namespace HalfSeen.Editor.Art
 
         // ---------- Walls ----------
 
-        private static void Shell(Transform root)
+        private static void StandaloneShell(Transform root)
         {
-            ArtKit.Reskin(root, ArtKit.Mat("Plaster"), "SpawnRoom_");
+            int env = GameLayers.Environment;
+            ArtKit.Span(root, "LowerWall_N0", new Vector3(-Outer, 0f, Inner), new Vector3(-DoorHalf, GreyTop, Outer), "Plaster", env);
+            ArtKit.Span(root, "LowerWall_N1", new Vector3(DoorHalf, 0f, Inner), new Vector3(Outer, GreyTop, Outer), "Plaster", env);
+            ArtKit.Span(root, "LowerWall_S", new Vector3(-Outer, 0f, -Outer), new Vector3(Outer, GreyTop, -Inner), "Plaster", env);
+            ArtKit.Span(root, "LowerWall_E", new Vector3(Inner, 0f, -Outer), new Vector3(Outer, GreyTop, Outer), "Plaster", env);
+            ArtKit.Span(root, "LowerWall_W", new Vector3(-Outer, 0f, -Outer), new Vector3(-Inner, GreyTop, Outer), "Plaster", env);
+            // Corridor stub seen through the arch: concrete, a lit strip and a dark end wall.
+            const float stubEnd = 9f, corridorCeiling = DoorTop;
+            ArtKit.Span(root, "Stub_Floor", new Vector3(-DoorHalf, -0.02f, Inner), new Vector3(DoorHalf, 0.005f, stubEnd), "ConcreteFloor", env);
+            ArtKit.Span(root, "Stub_Ceiling", new Vector3(-DoorHalf - 0.15f, corridorCeiling, Inner), new Vector3(DoorHalf + 0.15f, corridorCeiling + 0.2f, stubEnd), "ConcreteWall", env);
+            ArtKit.Span(root, "Stub_WallE", new Vector3(DoorHalf, 0f, Inner), new Vector3(DoorHalf + 0.15f, corridorCeiling, stubEnd), "ConcreteWall", env);
+            ArtKit.Span(root, "Stub_WallW", new Vector3(-DoorHalf - 0.15f, 0f, Inner), new Vector3(-DoorHalf, corridorCeiling, stubEnd), "ConcreteWall", env);
+            ArtKit.Span(root, "Stub_End", new Vector3(-DoorHalf, 0f, stubEnd), new Vector3(DoorHalf, corridorCeiling, stubEnd + 0.15f), "SteelPainted", env);
+            ArtKit.Span(root, "Stub_Light", new Vector3(-0.08f, corridorCeiling - 0.03f, 5f), new Vector3(0.08f, corridorCeiling, 7.5f), "EmissiveCold");
+            ArtKit.Point(root, "Stub_LightSource", new Vector3(0f, corridorCeiling - 0.4f, 6.2f), new Color(0.78f, 0.9f, 1f), 5f, 1.2f);
+        }
+
+        private static void Shell(Transform root, bool standalone)
+        {
+            if (!standalone) ArtKit.Reskin(root, ArtKit.Mat("Plaster"), "SpawnRoom_");
             int env = GameLayers.Environment;
             // Upper walls from the greybox top to the high ceiling.
             ArtKit.Span(root, "UpperWall_N", new Vector3(-Outer, GreyTop, Inner), new Vector3(Outer, Ceiling, Outer), "Plaster", env);
@@ -226,8 +254,8 @@ namespace HalfSeen.Editor.Art
             ArtMeshBuilder.Place(root, "Tympanum", ArtMeshBuilder.Ring(0.001f, DoorHalf, 0.04f, 0f, 180f, 32, 1.5f), dark,
                 new Vector3(0f, DoorTop, Inner - 0.02f), Quaternion.identity, 0);
             ArtKit.Span(root, "DoorHeader", new Vector3(-DoorHalf, DoorTop - 0.02f, Inner - 0.05f), new Vector3(DoorHalf, DoorTop + 0.06f, Inner), "Brass");
-            ArtKit.Text(root, "VAULT", new Vector3(0f, DoorTop + 0.62f, Inner - 0.05f), Quaternion.identity, 4.2f, BrassText, 2f);
-            ArtKit.Text(root, "AUTHORISED PERSONNEL ONLY", new Vector3(0f, DoorTop + 0.3f, Inner - 0.05f), Quaternion.identity, 1.5f, BrassText, 2.4f);
+            Sign(root, "VAULT", new Vector3(0f, DoorTop + 0.62f, Inner - 0.05f), Quaternion.identity, 4.2f, BrassText, 2f);
+            Sign(root, "AUTHORISED PERSONNEL ONLY", new Vector3(0f, DoorTop + 0.3f, Inner - 0.05f), Quaternion.identity, 1.5f, BrassText, 2.4f);
         }
 
         // ---------- Teller counter ----------
@@ -262,7 +290,7 @@ namespace HalfSeen.Editor.Art
                 ArtKit.Span(root, "GlassLowerL", new Vector3(cx - 0.75f, glassY0, glassZ - 0.006f), new Vector3(cx - 0.35f, glassY0 + 0.35f, glassZ + 0.006f), "WoodDark");
                 ArtKit.Span(root, "GlassLowerR", new Vector3(cx + 0.35f, glassY0, glassZ - 0.006f), new Vector3(cx + 0.75f, glassY0 + 0.35f, glassZ + 0.006f), "WoodDark");
                 ArtKit.Span(root, "NumberPlate", new Vector3(cx - 0.14f, glassY1 + 0.05f, glassZ - 0.01f), new Vector3(cx + 0.14f, glassY1 + 0.25f, glassZ + 0.01f), "MarbleDark");
-                ArtKit.Text(root, (w + 1).ToString(), new Vector3(cx, glassY1 + 0.15f, glassZ + 0.012f), Quaternion.Euler(0f, 180f, 0f), 2.6f, BrassText, 0.3f);
+                Sign(root, (w + 1).ToString(), new Vector3(cx, glassY1 + 0.15f, glassZ + 0.012f), Quaternion.Euler(0f, 180f, 0f), 2.6f, BrassText, 0.3f);
                 DeskLamp(root, new Vector3(cx + 0.5f, CounterTop + 0.06f, CounterZ1 - 0.05f));
             }
             foreach (float x in new[] { -2.5f, -0.83f, 0.83f, 2.5f })
@@ -366,8 +394,8 @@ namespace HalfSeen.Editor.Art
             ArtKit.Span(root, "SignFrameB", new Vector3(-2.36f, 3.39f, z), new Vector3(2.36f, 3.45f, z + 0.07f), "Brass");
             ArtKit.Span(root, "SignFrameL", new Vector3(-2.36f, 3.45f, z), new Vector3(-2.3f, 4.55f, z + 0.07f), "Brass");
             ArtKit.Span(root, "SignFrameR", new Vector3(2.3f, 3.45f, z), new Vector3(2.36f, 4.55f, z + 0.07f), "Brass");
-            ArtKit.Text(root, "VALEMONT", new Vector3(-0.45f, 4.14f, z + 0.06f), faceRoom, 4.4f, BrassText, 3f);
-            ArtKit.Text(root, "RESERVE  BANK", new Vector3(-0.45f, 3.76f, z + 0.06f), faceRoom, 2.4f, BrassText, 3f);
+            Sign(root, "VALEMONT", new Vector3(-0.45f, 4.14f, z + 0.06f), faceRoom, 4.4f, BrassText, 3f);
+            Sign(root, "RESERVE  BANK", new Vector3(-0.45f, 3.76f, z + 0.06f), faceRoom, 2.4f, BrassText, 3f);
 
             // V monogram: two bars in a brass ring, left of the words (viewer's left is +X here).
             Material brass = ArtKit.Mat("Brass");
@@ -380,6 +408,12 @@ namespace HalfSeen.Editor.Art
                 ArtKit.Box(root, "MonogramBar", centre + offset, new Vector3(0.07f, 0.5f, 0.03f), "Brass")
                     .transform.rotation = Quaternion.Euler(0f, 0f, tilt);
             }
+        }
+
+        /// <summary>Brass lettering in the display face (Cinzel) when it is installed.</summary>
+        private static void Sign(Transform root, string text, Vector3 position, Quaternion rotation, float size, Color color, float width)
+        {
+            HalfSeen.UI.UiFonts.Apply(ArtKit.Text(root, text, position, rotation, size, color, width), true);
         }
 
         // ---------- Light ----------

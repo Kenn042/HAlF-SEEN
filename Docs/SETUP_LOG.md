@@ -292,3 +292,22 @@ Auto test: `-hs-ui folder` saves title, lobby, briefing and HUD screenshots. Scr
 - Verified:
   - laser paths OK (555 art renderers); 47/47 EditMode tests passed; dev build built (180 MB);
   - 2-window run: both players spawn at x −2 and 0, z −1.5; 0 errors. Screenshot in `Docs/art/D5/game/`.
+
+## Design D8: UI style and title screen
+- Palette in `UiFactory` (all screens share it): navy `#0E1420` background, navy surfaces, brass accent `#C9A45C`, off-white text `#EDE8DF`. Role colours are PRISM `#E5484D`, CIPHER `#3E8BFF` and ATLAS `#F5C842`. Small text grew from 24 to 26.
+- Every main surface card (`Card` with `UiFactory.Surface`) gets a thin brass outline (`AddFrame`, a generated rounded-outline sprite). This covers title, lobby, briefing, HUD, vote, result, replay and the F10 label in one place.
+- Fonts:
+  - `Scripts/UI/UiFonts.cs` (`UiFontSet` in `Resources/UiFontSet`). Labels at heading size or larger use the title face; everything else uses the body face. Input fields use the body face.
+  - `Tools > HALF-SEEN > Art > Build Fonts` (`Editor/Art/ArtFonts.cs`), also run by Create Network Scenes. It makes dynamic TMP SDF assets from `Assets/_HalfSeen/Fonts/Cinzel-*.ttf` and `Inter-*.ttf`, in `Art/Fonts`, with the TMP default as fallback.
+  - The font files are not in the project yet, so both faces stay on the TMP default. After adding the `.ttf` files, run Build Fonts (or Create Network Scenes).
+  - Bank hall signs use the title face as well.
+- Title screen:
+  - The Title scene now has the bank hall (`ArtZoneA.BuildStandalone`): its own lower walls and a short lit corridor stub behind the arch, with no greybox.
+  - It also gets the global and bank hall post-processing (`ArtVolumes.BuildTitle`).
+  - `Scripts/Art/TitleFlythrough.cs` drifts the camera on a 64-second closed Catmull-Rom loop from the counter side towards the arch, so the plain west wall sits behind the logo.
+  - `TitleUI` draws a horizontal scrim over the 3D view instead of the flat gradient: dark behind the pitch, clearer in the middle.
+  - The pitch line "Everyone sees half. Someone is lying." is in italic off-white, with a brass underline and hairline.
+- No UI logic or text keys changed.
+- Verified:
+  - 47/47 EditMode tests passed; dev build built (181 MB); laser paths OK.
+  - 2-window round with `-hs-ui`: title, lobby, briefing, HUD, vote, result and replay screenshots taken on both windows, 0 errors. They are in `Docs/art/D8/`.

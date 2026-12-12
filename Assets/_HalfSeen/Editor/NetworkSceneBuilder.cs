@@ -44,6 +44,7 @@ namespace HalfSeen.Editor
             HalfSeenSetupMenu.SetupLayers();
             HalfSeenSetupMenu.CreateBalanceConfig();
             Art.ArtRender.Setup();
+            Art.ArtFonts.Build();
             var config = AssetDatabase.LoadAssetAtPath<BalanceConfig>(ConfigPath);
 
             NetworkObject player = CreatePlayerPrefab(config);
@@ -182,7 +183,12 @@ namespace HalfSeen.Editor
         private static void CreateTitleScene(BalanceConfig config, NetworkObject player)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            AddCamera(Vector3.zero, Quaternion.identity).gameObject.AddComponent<AudioListener>();
+            Camera titleCamera = AddCamera(new Vector3(1.8f, 1.8f, -2.0f), Quaternion.identity);
+            titleCamera.gameObject.AddComponent<AudioListener>();
+            titleCamera.gameObject.AddComponent<HalfSeen.Art.TitleFlythrough>();
+            titleCamera.fieldOfView = 62f;
+            Art.ArtZoneA.BuildStandalone();
+            Art.ArtVolumes.BuildTitle();
             var title = new GameObject("TitleUI");
             title.AddComponent<TitleUI>();
             title.AddComponent<ScreenFade>();
