@@ -73,6 +73,7 @@ namespace HalfSeen.Loot
         public override void OnOwnershipClient(NetworkConnection prevOwner)
         {
             body.angularDamping = IsOwner ? config.carryAngularDamping : normalAngularDamping;
+            if (!shattered.Value) SoundFx.PlayAt(Owner.IsValid ? Sound.PickUp : Sound.Drop, transform.position);
         }
 
         // ---------- Picking up and dropping ----------
@@ -151,10 +152,11 @@ namespace HalfSeen.Loot
 
         private void ServerSubtract(float amount, Vector3 localPoint, Vector3 localNormal, string reason)
         {
+            float lost = Mathf.Min(amount, value.Value);
             value.Value = Mathf.Max(0f, value.Value - amount);
             Debug.Log($"[HALF-SEEN] Loot {reason}: -${amount:F0}, now ${value.Value:F0}");
             ObserversShowCrack(localPoint, localNormal);
-            ReplayRecorder.ServerEvent(ReplayEventType.LootDamage, 0, transform.TransformPoint(localPoint));
+            ReplayRecorder.ServerEvent(ReplayEventType.LootDamage, 0, transform.TransformPoint(localPoint), lost);
 
             if (value.Value > 0f) return;
             shattered.Value = true;

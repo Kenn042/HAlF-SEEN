@@ -127,8 +127,9 @@ namespace HalfSeen.Replay
         }
 
         /// <summary>Host: notes an event for the timeline. Ignored outside the heist.</summary>
-        public static void ServerEvent(ReplayEventType type, int player, Vector3 point)
+        public static void ServerEvent(ReplayEventType type, int player, Vector3 point, float amount = 0f)
         {
+            HalfSeen.Stats.RoundLogger.ServerNote(type, player, amount);
             ReplayRecorder recorder = Instance;
             if (recorder == null || !recorder.IsServerInitialized || recorder.buffer == null) return;
             recorder.buffer.AddEvent(new ReplayEvent

@@ -158,3 +158,18 @@ Auto test: `-hs-ui folder` saves title, lobby, briefing and HUD screenshots. Scr
 - 3-window tests:
   - Run 1, 12 s heist: 284 frames and 5 events reached all three machines, and each showed 3 views. Screenshots in `Docs/phase9/`.
   - Run 2, after a sampling fix: 450 frames = 15.0 s, 42.2 KB in 6 chunks, identical on all three. 0 errors.
+
+## Phase 10: Stats, polish, build
+- `RoundStats` (plain C#, 5 new tests, 47/47 in total) counts each player's laser hits, wrong codes and pings, plus loot damage events and dollars and heist time.
+- `RoundLogger` (host, on the RoundManager object) gets its counts from the same calls that feed the replay (`ReplayRecorder.ServerEvent` now forwards first). After the vote it writes `persistentDataPath/rounds/round_<date>.json` with date, roles, traitor, V, outcome, payouts and every count, and sends the numbers to everyone.
+- The Result screen now has a ROUND STATS column next to VOTES: most laser hits, wrong codes, loot damage, heist time. The team payout card is centred when there is no traitor.
+- Sounds, made in code like the laser zap: pick-up and drop (on every machine, at the loot), vault door rumble, a lift chime when ATLAS extracts. The alarm siren comes from Phase 7.
+- `ScreenFade` fades in from black on scene load and on every phase change. Crosshair and "E ..." hints were already in from the UI pass.
+- `DisplayToggle`: F11 switches between a 1920×1080 window and borderless fullscreen.
+- Build:
+  - company and product name "HALF-SEEN", windowed 1920×1080, resizable, runs in the background;
+  - `Tools > HALF-SEEN > Build Windows` makes the release build in `Builds/HALF-SEEN/` (102 MB);
+  - the development build used by the auto tests moved to `Builds/HALF-SEEN-Dev/`.
+  - Do not ship the `HALF-SEEN_BackUpThisFolder_ButDontShipItWithYourGame` folder.
+- 3-window test: CleanHeist; the JSON log was written (1 laser hit for P1, 1 ping for P3, $5,226 damage in 2 hits, 12 s); the stats showed on every client; 0 errors.
+- Not verified: the build on a laptop without Unity, and a full round across 3 laptops.

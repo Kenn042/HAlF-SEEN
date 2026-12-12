@@ -31,7 +31,8 @@ namespace HalfSeen.Editor
         private const string TitlePath = Root + "Scenes/Title.unity";
         private const string GamePath = Root + "Scenes/Game.unity";
         private const string SpawnablesPath = "Assets/DefaultPrefabObjects.asset";
-        private const string BuildPath = "Builds/HALF-SEEN/HALF-SEEN.exe";
+        private const string ReleasePath = "Builds/HALF-SEEN/HALF-SEEN.exe";
+        private const string DevelopmentPath = "Builds/HALF-SEEN-Dev/HALF-SEEN.exe";
 
         [MenuItem("Tools/HALF-SEEN/Create Network Scenes", priority = 20)]
         public static void CreateNetworkScenes()
@@ -57,24 +58,33 @@ namespace HalfSeen.Editor
             Debug.Log("[HALF-SEEN] Create Network Scenes finished.");
         }
 
-        [MenuItem("Tools/HALF-SEEN/Build Windows (Development)", priority = 40)]
-        public static void BuildDevelopment()
+        /// <summary>The build for laptops without Unity.</summary>
+        [MenuItem("Tools/HALF-SEEN/Build Windows", priority = 40)]
+        public static void BuildRelease() => Build(ReleasePath, BuildOptions.None);
+
+        /// <summary>For the automatic network tests (NetAutoTest needs a development build).</summary>
+        [MenuItem("Tools/HALF-SEEN/Build Windows (Development)", priority = 41)]
+        public static void BuildDevelopment() => Build(DevelopmentPath, BuildOptions.Development);
+
+        private static void Build(string path, BuildOptions options)
         {
-            PlayerSettings.runInBackground = true;
-            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
-            PlayerSettings.defaultScreenWidth = 1280;
-            PlayerSettings.defaultScreenHeight = 720;
+            PlayerSettings.companyName = "HALF-SEEN";
+            PlayerSettings.productName = "HALF-SEEN";
+            PlayerSettings.runInBackground = true; // a host minimised on a LAN must keep the game running
+            PlayerSettings.fullScreenMode = FullScreenMode.Windowed; // F11 toggles fullscreen
+            PlayerSettings.defaultScreenWidth = 1920;
+            PlayerSettings.defaultScreenHeight = 1080;
             PlayerSettings.resizableWindow = true;
 
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
-                locationPathName = BuildPath,
+                locationPathName = path,
                 target = BuildTarget.StandaloneWindows64,
-                options = BuildOptions.Development
+                options = options
             });
             bool ok = report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded;
-            Debug.Log($"[HALF-SEEN] Build {report.summary.result}: {BuildPath}");
+            Debug.Log($"[HALF-SEEN] Build {report.summary.result}: {path} ({report.summary.totalSize / (1024 * 1024)} MB)");
             if (!ok && Application.isBatchMode) EditorApplication.Exit(1);
         }
 
@@ -143,6 +153,7 @@ namespace HalfSeen.Editor
             round.AddComponent<NetworkObject>();
             round.AddComponent<VoteManager>();
             Set(round.AddComponent<HalfSeen.Replay.ReplayRecorder>(), "config", config);
+            round.AddComponent<HalfSeen.Stats.RoundLogger>();
             Set(round.AddComponent<RoundManager>(), "config", config);
             LootBuilder.Build(config);
             LaserBuilder.Build(config);
@@ -155,6 +166,7 @@ namespace HalfSeen.Editor
             ui.AddComponent<ResultUI>();
             ui.AddComponent<HalfSeen.Replay.ReplayPlayer>();
             ui.AddComponent<ReplayUI>();
+            ui.AddComponent<ScreenFade>();
             EditorSceneManager.SaveScene(scene, GamePath);
             AssignSceneIds(scene);
             EditorSceneManager.SaveScene(scene, GamePath);
@@ -164,7 +176,9 @@ namespace HalfSeen.Editor
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             AddCamera(Vector3.zero, Quaternion.identity).gameObject.AddComponent<AudioListener>();
-            new GameObject("TitleUI").AddComponent<TitleUI>();
+            var title = new GameObject("TitleUI");
+            title.AddComponent<TitleUI>();
+            title.AddComponent<ScreenFade>();
 
             var go = new GameObject("NetworkManager");
             var manager = go.AddComponent<NetworkManager>();

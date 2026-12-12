@@ -20,10 +20,12 @@ namespace HalfSeen.UI
         private TextMeshProUGUI outcomeName;
         private TextMeshProUGUI outcomeLine;
         private TextMeshProUGUI teamPayout;
+        private RectTransform teamCard;
         private TextMeshProUGUI agentCaption;
         private TextMeshProUGUI agentPayout;
         private TextMeshProUGUI reveal;
         private TextMeshProUGUI voteList;
+        private TextMeshProUGUI statList;
         private Button playAgain;
         private Button replay;
         private TextMeshProUGUI waiting;
@@ -52,6 +54,7 @@ namespace HalfSeen.UI
             outcomeLine = UiFactory.Label(c, string.Empty, 34f, top, new Vector2(0f, -236f), new Vector2(1100f, 50f), UiFactory.TextMuted);
 
             Image team = UiFactory.Card(c, "Team", top, new Vector2(-280f, -316f), new Vector2(520f, 130f), UiFactory.SurfaceRaised);
+            teamCard = team.rectTransform;
             UiFactory.Caption(team.transform, UIText.TeamPayout, top, new Vector2(0f, -16f), new Vector2(480f, 32f));
             teamPayout = UiFactory.Label(team.transform, string.Empty, 56f, top, new Vector2(0f, -48f), new Vector2(480f, 70f), UiFactory.Accent);
             teamPayout.fontStyle = FontStyles.Bold;
@@ -65,8 +68,11 @@ namespace HalfSeen.UI
             reveal.fontStyle = FontStyles.Bold;
 
             UiFactory.Rect(c, "Divider", top, new Vector2(0f, -552f), new Vector2(1060f, 2f), UiFactory.Line);
-            UiFactory.Caption(c, UIText.Votes, top, new Vector2(0f, -572f), new Vector2(1060f, 36f));
-            voteList = UiFactory.Label(c, string.Empty, 30f, top, new Vector2(0f, -612f), new Vector2(1060f, 140f), UiFactory.Text);
+            UiFactory.Caption(c, UIText.Votes, top, new Vector2(-280f, -572f), new Vector2(520f, 36f));
+            voteList = UiFactory.Label(c, string.Empty, 28f, top, new Vector2(-280f, -612f), new Vector2(520f, 150f), UiFactory.Text);
+            UiFactory.Caption(c, UIText.Stats, top, new Vector2(280f, -572f), new Vector2(520f, 36f));
+            statList = UiFactory.Label(c, string.Empty, 26f, top, new Vector2(280f, -612f), new Vector2(560f, 150f), UiFactory.TextMuted);
+            statList.lineSpacing = 12f;
             voteList.lineSpacing = 18f;
 
             replay = UiFactory.Button(c, UIText.WatchReplay, bottom, new Vector2(-220f, 40f), new Vector2(420f, 76f),
@@ -94,12 +100,15 @@ namespace HalfSeen.UI
 
             bool traitor = summary.Traitor != 0;
             agentCaption.transform.parent.gameObject.SetActive(traitor);
+            teamCard.anchoredPosition = new Vector2(traitor ? -280f : 0f, -316f); // centred when it is alone
             agentPayout.text = UIText.Dollars(summary.AgentPayout);
             PlayerIdentity agent = traitor ? Find(summary.Traitor) : null;
             reveal.text = traitor ? UIText.TraitorReveal(summary.Traitor, agent != null ? agent.Role : RoleType.None)
                                   : UIText.NoTraitorReveal;
             reveal.color = traitor ? UiFactory.Danger : UiFactory.Text;
             voteList.text = VoteLines(summary);
+            HalfSeen.Stats.RoundStats stats = HalfSeen.Stats.RoundLogger.Instance != null ? HalfSeen.Stats.RoundLogger.Instance.Stats : null;
+            statList.text = stats != null ? StatLines(stats) : string.Empty;
 
             bool host = LanLobby.Instance != null && LanLobby.Instance.IsHost;
             playAgain.gameObject.SetActive(host);
@@ -119,6 +128,19 @@ namespace HalfSeen.UI
                 if (text.Length > 0) text.Append('\n');
                 text.Append(UIText.VoteLine(UIText.PlayerName(player.Number), choiceText));
             }
+            return text.ToString();
+        }
+
+        /// <summary>Four short, fun lines about the round.</summary>
+        private static string StatLines(HalfSeen.Stats.RoundStats stats)
+        {
+            var text = new StringBuilder();
+            text.AppendLine(HalfSeen.Stats.RoundStats.Most(stats.LaserHits, out int hitter, out int hits)
+                ? UIText.MostLaserHits(hitter, hits) : UIText.NoLaserHits);
+            text.AppendLine(HalfSeen.Stats.RoundStats.Most(stats.WrongCodes, out int typer, out int wrong)
+                ? UIText.MostWrongCodes(typer, wrong) : UIText.NoWrongCodes);
+            text.AppendLine(stats.DamageEvents > 0 ? UIText.LootDamage(stats.DamageTotal, stats.DamageEvents) : UIText.NoLootDamage);
+            text.Append(UIText.HeistTime(stats.SecondsUsed));
             return text.ToString();
         }
 

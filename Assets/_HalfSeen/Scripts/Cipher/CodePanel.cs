@@ -28,6 +28,7 @@ namespace HalfSeen.Cipher
         [SerializeField] private AlarmFx alarm;
 
         private readonly SyncVar<bool> doorOpen = new SyncVar<bool>();
+        private bool doorSoundPlayed;
         private string typed = string.Empty;
         private float serverLockedUntil;
         private float logUntil;
@@ -159,6 +160,11 @@ namespace HalfSeen.Cipher
         private void UpdateDoor()
         {
             float target = doorOpen.Value ? 1f : 0f;
+            if (doorOpen.Value && !doorSoundPlayed)
+            {
+                doorSoundPlayed = true;
+                SoundFx.PlayAt(Sound.DoorOpen, door.position);
+            }
             if (Mathf.Approximately(doorProgress, target)) return;
             doorProgress = Mathf.MoveTowards(doorProgress, target, Time.deltaTime / config.doorOpenSeconds);
             door.position = doorClosedPosition + Vector3.up * (DoorRise * Mathf.SmoothStep(0f, 1f, doorProgress));

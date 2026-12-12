@@ -33,6 +33,7 @@ namespace HalfSeen.Round
         /// <summary>Host only. Never synced.</summary>
         private int traitorNumber;
         private float heistV;
+        private HeistEnd heistReason;
 
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
         /// <summary>Test hook: overrides the traitor choice on the host.</summary>
@@ -160,6 +161,7 @@ namespace HalfSeen.Round
         private void ServerEndHeist(HeistEnd reason, float v)
         {
             heistV = Mathf.Clamp01(v);
+            heistReason = reason;
             Debug.Log($"[HALF-SEEN] Heist over: {reason}, V = {heistV:F3}");
             ObserversHeistEnded(reason, heistV);
             if (ReplayRecorder.Instance != null) ReplayRecorder.Instance.ServerSend();
@@ -175,6 +177,7 @@ namespace HalfSeen.Round
         {
             HeistEndReason = reason;
             HeistV = v;
+            if (reason == HeistEnd.Extracted) SoundFx.Play2D(Sound.Lift);
             SummaryChanged?.Invoke();
         }
 
@@ -200,6 +203,9 @@ namespace HalfSeen.Round
 
             Debug.Log($"[HALF-SEEN] Outcome {result.Outcome}: vote {vote.Verdict} {vote.Player}, " +
                       $"team ${result.TeamPayout:F0}, agent ${result.AgentPayout:F0}");
+            if (HalfSeen.Stats.RoundLogger.Instance != null)
+                HalfSeen.Stats.RoundLogger.Instance.ServerFinish(result.Outcome, heistV, heistReason, traitorNumber,
+                    result.TeamPayout, result.AgentPayout);
             ObserversResult(result.Outcome, heistV, result.TeamPayout, result.AgentPayout, traitorNumber,
                 voterList.ToArray(), choiceList.ToArray());
             Enter(RoundPhase.Result, 0f);

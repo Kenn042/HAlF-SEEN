@@ -163,6 +163,16 @@ namespace HalfSeen.Core
             }
         }
 
+        // ----- Round stats -----
+        public const string Stats = "ROUND STATS";
+        public static string MostLaserHits(int player, int count) => $"Most laser hits: {PlayerName(player)} ({count})";
+        public const string NoLaserHits = "Nobody touched a laser";
+        public static string MostWrongCodes(int player, int count) => $"Wrong codes: {PlayerName(player)} ({count})";
+        public const string NoWrongCodes = "No wrong codes";
+        public static string LootDamage(float dollars, int hits) => $"Loot damage: {Dollars(dollars)} in {hits} hit{(hits == 1 ? "" : "s")}";
+        public const string NoLootDamage = "The loot was never scratched";
+        public static string HeistTime(float seconds) => $"Heist time: {TimeLeft(Mathf.RoundToInt(seconds))}";
+
         public const string YourRole = "YOUR ROLE";
         public const string Briefing = "BRIEFING";
         public static string StartsIn(int seconds) => $"The heist starts in {seconds}";

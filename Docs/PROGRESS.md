@@ -11,5 +11,5 @@
 | [x] | 7. Cipher wall, code panel, alarm | |
 | [x] | 8. Round manager, lift, Double Agent, vote, outcome, tests | |
 | [x] | 9. Split-screen replay | |
-| [ ] | 10. Stats, polish, build | |
+| [x] | 10. Stats, polish, build | |
 | [ ] | 11. Demo checklist | |
