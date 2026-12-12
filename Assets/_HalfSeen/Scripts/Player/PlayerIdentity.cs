@@ -20,6 +20,8 @@ namespace HalfSeen.Player
         [SerializeField] private Renderer head;
         [SerializeField] private Renderer body;
 
+        private PlayerAvatar avatar;
+
         private readonly SyncVar<int> number = new SyncVar<int>();
         private readonly SyncVar<RoleType> role = new SyncVar<RoleType>();
 
@@ -65,12 +67,19 @@ namespace HalfSeen.Player
             // The owner looks out of this head, so hide it from them.
             head.enabled = !IsOwner;
             body.enabled = !IsOwner;
+            if (!IsOwner && avatar == null)
+            {
+                avatar = gameObject.AddComponent<PlayerAvatar>();
+                avatar.Initialize(body, head.transform);
+            }
+            if (avatar != null) avatar.SetVisible(!IsOwner);
             ApplyColor();
         }
 
         public override void OnStopClient()
         {
             if (Local == this) Local = null;
+            if (avatar != null) avatar.SetVisible(false);
         }
 
         private void ApplyColor()

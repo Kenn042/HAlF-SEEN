@@ -14,6 +14,9 @@ namespace HalfSeen.Player
     {
         private const float GroundStick = -2f;
         private const float EyeBelowTop = 0.15f;
+        private const float WalkStepDistance = 1.55f;
+        private const float SprintStepDistance = 1.85f;
+        private const float CrouchStepDistance = 1.2f;
 
         [SerializeField] private BalanceConfig config;
         [SerializeField] private Transform eye;
@@ -24,6 +27,8 @@ namespace HalfSeen.Player
         private bool localCrouch;
         private float verticalSpeed;
         private Vector3 knockback;
+        private float stepDistance;
+        private bool rightStep;
 
         /// <summary>The player controlled on this machine, if any.</summary>
         public static FirstPersonController Local { get; private set; }
@@ -46,6 +51,8 @@ namespace HalfSeen.Player
         public override void OnStopClient()
         {
             if (Local == this) Local = null;
+            stepDistance = 0f;
+            rightStep = false;
         }
 
         private void Update()
@@ -73,7 +80,28 @@ namespace HalfSeen.Player
             }
 
             float speed = localCrouch ? config.crouchSpeed : sprint ? config.sprintSpeed : config.walkSpeed;
+            Vector3 previousPosition = transform.position;
             Move(Vector2.ClampMagnitude(move, 1f) * speed);
+            PlayFootsteps(move, transform.position - previousPosition, sprint);
+        }
+
+        private void PlayFootsteps(Vector2 input, Vector3 displacement, bool sprint)
+        {
+            if (input == Vector2.zero || !controller.isGrounded)
+            {
+                stepDistance = 0f;
+                return;
+            }
+
+            float interval = localCrouch ? CrouchStepDistance : sprint ? SprintStepDistance : WalkStepDistance;
+            displacement.y = 0f;
+            stepDistance += displacement.magnitude;
+            if (stepDistance < interval) return;
+
+            stepDistance %= interval;
+            rightStep = !rightStep;
+            float volume = localCrouch ? 0.12f : sprint ? 0.32f : 0.23f;
+            SoundFx.Play2D(rightStep ? Sound.StepRight : Sound.StepLeft, volume);
         }
 
         /// <summary>Moves relative to the facing direction, in m/s.</summary>
