@@ -55,6 +55,8 @@ namespace HalfSeen.Round
         public float VoteSeconds => config.voteSeconds;
         public float StartValue => config.lootStartValue;
         public bool ReplayEnabled => config.replayEnabled;
+        /// <summary>The traitor's number on the host (0 = none). Always 0 on clients: it is never synced.</summary>
+        public int ServerTraitor => IsServerInitialized ? traitorNumber : 0;
         public float PingDuration => config.pingDuration;
 
         /// <summary>True only on the traitor's own machine.</summary>

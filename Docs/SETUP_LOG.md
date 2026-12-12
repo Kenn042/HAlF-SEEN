@@ -173,3 +173,14 @@ Auto test: `-hs-ui folder` saves title, lobby, briefing and HUD screenshots. Scr
   - Do not ship the `HALF-SEEN_BackUpThisFolder_ButDontShipItWithYourGame` folder.
 - 3-window test: CleanHeist; the JSON log was written (1 laser hit for P1, 1 ping for P3, $5,226 damage in 2 hits, 12 s); the stats showed on every client; 0 errors.
 - Not verified: the build on a laptop without Unity, and a full round across 3 laptops.
+
+## Phase 11: Demo checklist
+- `Docs/DEMO_CHECKLIST.md` (in Azerbaijani) covers:
+  - preparing the build (`demoMode` on, `forceTraitorForDemo = Prism`, `replayEnabled` on);
+  - the day before (USB copy, firewall with a `netsh` fallback for UDP 7770, testing on Wi-Fi and on a phone hotspot, chargers, mice, audio, OBS video);
+  - 30 minutes before;
+  - a minute-by-minute 3-minute script;
+  - Plan B, Plan C, and a table of known problems with how to avoid each.
+- `DemoDebugUI`: F9 opens a panel on the host only, and only in demoMode. It shows FPS, round-trip ping, the phase, every player's role and the traitor. `RoundManager.ServerTraitor` returns the traitor only on the host; on clients it is always 0.
+- Final regression: compiled clean; 47/47 EditMode tests passed; release build (102 MB) and dev build built. 3-window round with the traitor forced: HiddenAgent; 241-frame replay with 5 events on all three machines; 0 errors.
+- Still for the team (MASTER_PROMPT 12): test on 3 real laptops, record the OBS backup video, playtest feel and balance.

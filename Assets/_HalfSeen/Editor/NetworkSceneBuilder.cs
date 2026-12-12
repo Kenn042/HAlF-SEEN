@@ -167,6 +167,7 @@ namespace HalfSeen.Editor
             ui.AddComponent<HalfSeen.Replay.ReplayPlayer>();
             ui.AddComponent<ReplayUI>();
             ui.AddComponent<ScreenFade>();
+            Set(ui.AddComponent<DemoDebugUI>(), "config", config);
             EditorSceneManager.SaveScene(scene, GamePath);
             AssignSceneIds(scene);
             EditorSceneManager.SaveScene(scene, GamePath);

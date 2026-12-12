@@ -12,4 +12,4 @@
 | [x] | 8. Round manager, lift, Double Agent, vote, outcome, tests | |
 | [x] | 9. Split-screen replay | |
 | [x] | 10. Stats, polish, build | |
-| [ ] | 11. Demo checklist | |
+| [x] | 11. Demo checklist | |

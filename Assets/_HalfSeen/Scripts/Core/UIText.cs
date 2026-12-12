@@ -173,6 +173,15 @@ namespace HalfSeen.Core
         public const string NoLootDamage = "The loot was never scratched";
         public static string HeistTime(float seconds) => $"Heist time: {TimeLeft(Mathf.RoundToInt(seconds))}";
 
+        // ----- Demo debug panel (host only) -----
+        public const string DebugTitle = "DEMO  -  F9";
+        public static string DebugFps(float fps) => $"FPS  {fps:F0}";
+        public static string DebugPing(long ms) => $"Ping  {ms} ms";
+        public static string DebugPhase(string phase, int seconds) => $"Phase  {phase}  ({seconds} s)";
+        public static string DebugPlayer(int player, RoleType role, bool traitor) =>
+            $"{PlayerName(player)}  {RoleName(role)}{(traitor ? "  <color=#FF4538>TRAITOR</color>" : "")}";
+        public static string DebugTraitor(int player) => $"Double agent: {PlayerName(player)}";
+
         public const string YourRole = "YOUR ROLE";
         public const string Briefing = "BRIEFING";
         public static string StartsIn(int seconds) => $"The heist starts in {seconds}";
