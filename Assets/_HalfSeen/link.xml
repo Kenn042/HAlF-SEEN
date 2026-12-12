@@ -1,0 +1,7 @@
+<linker>
+    <assembly fullname="Bayou" ignoreIfMissing="1">
+        <type fullname="FishNet.Transporting.Bayou.Bayou">
+            <method name="SetUseWSS" />
+        </type>
+    </assembly>
+</linker>
