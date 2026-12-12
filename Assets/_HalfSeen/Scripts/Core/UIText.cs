@@ -182,6 +182,8 @@ namespace HalfSeen.Core
             $"{PlayerName(player)}  {RoleName(role)}{(traitor ? "  <color=#FF4538>TRAITOR</color>" : "")}";
         public static string DebugTraitor(int player) => $"Double agent: {PlayerName(player)}";
 
+        public static string QualityPreset(bool laptop) => laptop ? "Quality: LAPTOP   (F10)" : "Quality: HIGH   (F10)";
+
         public const string YourRole = "YOUR ROLE";
         public const string Briefing = "BRIEFING";
         public static string StartsIn(int seconds) => $"The heist starts in {seconds}";

@@ -43,6 +43,7 @@ namespace HalfSeen.Editor
 
             HalfSeenSetupMenu.SetupLayers();
             HalfSeenSetupMenu.CreateBalanceConfig();
+            Art.ArtRender.Setup();
             var config = AssetDatabase.LoadAssetAtPath<BalanceConfig>(ConfigPath);
 
             NetworkObject player = CreatePlayerPrefab(config);
@@ -107,7 +108,7 @@ namespace HalfSeen.Editor
             camera.nearClipPlane = 0.05f;
             camera.fieldOfView = 75f;
             camera.enabled = false;
-            camera.GetUniversalAdditionalCameraData();
+            camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
             var listener = eye.gameObject.AddComponent<AudioListener>();
             listener.enabled = false;
 
@@ -148,6 +149,7 @@ namespace HalfSeen.Editor
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             AddCamera(new Vector3(0f, 25f, -12f), Quaternion.Euler(50f, 0f, 0f));
             VaultBuilder.BuildInto();
+            Art.ArtVolumes.BuildInto();
 
             var round = new GameObject("RoundManager");
             round.AddComponent<NetworkObject>();
@@ -233,7 +235,7 @@ namespace HalfSeen.Editor
             camera.transform.SetPositionAndRotation(position, rotation);
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = UiFactory.Background;
-            camera.GetUniversalAdditionalCameraData();
+            camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
             return camera;
         }
 

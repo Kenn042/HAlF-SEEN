@@ -184,3 +184,24 @@ Auto test: `-hs-ui folder` saves title, lobby, briefing and HUD screenshots. Scr
 - `DemoDebugUI`: F9 opens a panel on the host only, and only in demoMode. It shows FPS, round-trip ping, the phase, every player's role and the traitor. `RoundManager.ServerTraitor` returns the traitor only on the host; on clients it is always 0.
 - Final regression: compiled clean; 47/47 EditMode tests passed; release build (102 MB) and dev build built. 3-window round with the traitor forced: HiddenAgent; 241-frame replay with 5 events on all three machines; 0 errors.
 - Still for the team (MASTER_PROMPT 12): test on 3 real laptops, record the OBS backup video, playtest feel and balance.
+
+## Design D1: render and post-processing foundation
+- `Tools > HALF-SEEN > Art > Setup Render` (`Editor/Art/ArtRender.cs`), also run by Create Network Scenes:
+  - **High** preset (`Assets/Settings/PC_RPAsset`): HDR, MSAA 2x, soft shadows, shadow distance 40 m, 2 cascades, additional lights per pixel with shadows. A Decal feature was added to PC_Renderer; SSAO was already there.
+  - **Laptop** preset (`Art/Render/HS_Laptop_RPAsset` + `HS_Laptop_Renderer`): copies of High with MSAA off, shadow distance 20 m, 1 cascade, SSAO off.
+  - `Resources/RenderPresets.asset` points at both presets.
+  - Volume profiles in `Art/Volumes/`:
+    - `PP_Global`: Neutral tonemapping, bloom (threshold 1, intensity 0.8, half resolution), contrast +8, vignette 0.22, no film grain. Neutral was chosen over ACES because ACES pushes bright red lasers towards orange.
+    - `PP_ZoneA_BankHall`: warm.
+    - `PP_ZoneD_Corridor`: cold teal, -0.35 EV.
+    - `PP_ZoneC_Vault`: cold and crisp.
+- `Tools > HALF-SEEN > Art > Build Volumes` (`ArtVolumes.cs`) adds the object `ART_Volumes`, with one global volume and three local box volumes (blend 3 m, priority 10). They are trigger colliders on Default, a layer that no gameplay ray uses.
+- Post-processing is on for the player eye camera, the scene cameras and the replay cameras.
+- Laser beam emission was raised from (2, 0.1, 0.1) to (8, 0.35, 0.25), so the beams cross the bloom threshold.
+- `Scripts/Art/QualityToggle.cs`: F10 switches High / Laptop through `QualitySettings.renderPipeline`. Laptop also sets bloom to quarter resolution. The choice is saved in PlayerPrefs, and a corner label shows it for 2 s.
+- Verified:
+  - compiled clean; 47/47 EditMode tests passed; dev build built;
+  - 2-window run (CIPHER and ATLAS), 0 errors, "Render preset High" in the log;
+  - screenshots are in `Docs/art/D1/`.
+- Not verified: laser glow, because no player had the PRISM role in the run; F10 by hand.
+- RAM note: this machine has 7.4 GB, so test runs now use 2 windows at 1280×720.

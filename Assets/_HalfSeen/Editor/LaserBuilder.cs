@@ -44,7 +44,7 @@ namespace HalfSeen.Editor
             if (old != null) Object.DestroyImmediate(old);
             var root = new GameObject(RootName).transform;
 
-            Material beamMaterial = Materials.Get("LaserBeam", new Color(1f, 0.1f, 0.1f), emission: new Color(2f, 0.1f, 0.1f));
+            Material beamMaterial = Materials.Get("LaserBeam", new Color(1f, 0.1f, 0.1f), emission: new Color(8f, 0.35f, 0.25f));
             Material outlineMaterial = Materials.Get("LaserPingOutline", new Color(0.3f, 1f, 1f), emission: new Color(0.4f, 1.6f, 1.6f));
             Material sparkMaterial = Materials.Get("LaserSpark", new Color(1f, 0.8f, 0.3f), emission: new Color(3f, 2f, 0.6f));
 

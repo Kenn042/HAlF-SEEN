@@ -1,0 +1,16 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e757f21e8cc62b48913821d1ae5e62d, type: 3}
+  m_Name: RenderPresets
+  m_EditorClassIdentifier: HalfSeen.Runtime::HalfSeen.Art.RenderPresets
+  High: {fileID: 11400000, guid: 4b83569d67af61e458304325a23e5dfd, type: 2}
+  Laptop: {fileID: 11400000, guid: 5663e9b8cbf7a86408b3d15074e628bb, type: 2}

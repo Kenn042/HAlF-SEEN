@@ -6,6 +6,7 @@ using HalfSeen.Loot;
 using HalfSeen.Player;
 using HalfSeen.Round;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 namespace HalfSeen.Replay
 {
@@ -268,6 +269,7 @@ namespace HalfSeen.Replay
                 cam.fieldOfView = CameraFov;
                 cam.nearClipPlane = 0.05f;
                 cam.cullingMask = GameLayers.CullingMaskFor(panels[i].Role);
+                cam.GetUniversalAdditionalCameraData().renderPostProcessing = true;
                 cameras[i] = cam;
             }
         }
