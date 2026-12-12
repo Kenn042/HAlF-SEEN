@@ -205,3 +205,20 @@ Auto test: `-hs-ui folder` saves title, lobby, briefing and HUD screenshots. Scr
   - screenshots are in `Docs/art/D1/`.
 - Not verified: laser glow, because no player had the PRISM role in the run; F10 by hand.
 - RAM note: this machine has 7.4 GB, so test runs now use 2 windows at 1280×720.
+
+## Design D2: material library and metric-UV meshes
+- `Tools > HALF-SEEN > Art > Build Materials` (`Editor/Art/ArtMaterials.cs`):
+  - Scans `Assets/_HalfSeen/Textures/<Name>/`. It recognises ambientCG and Poly Haven file names by tokens: Color/diff/albedo, NormalGL/nor_gl, NormalDX/nor_dx, Roughness/rough, AmbientOcclusion/ao, Metalness/metal.
+  - When a GL normal map exists it ignores the DX one; a DX-only normal map is imported with flipGreenChannel.
+  - Writes `<Name>_MaskPacked.png` (R = metal, G = AO, A = 1 − roughness), used both as the metallic map (smoothness from metallic alpha) and as the occlusion map.
+  - Creates or updates `Materials/Art/M_<Name>.mat` in place, with GPU instancing on.
+  - A missing folder gives a solid-colour fallback with a sensible smoothness and metallic value. The optional SteelPlates folder is picked up the same way.
+  - Extras: M_Brass, M_Glass (transparent), M_BlackRubber, M_EmissiveWarm/Cold/Red, M_HazardStripes (procedural `Art/Generated/HazardStripes.png`).
+  - Gotcha: URP's material postprocessor re-derives keywords on import. `_EMISSION` stays on only when the material has the RealtimeIndirectEmission GI flag, so emissives use Realtime | Baked.
+- `ArtMeshBuilder` (Editor only) builds meshes with world-metric UVs (tile = metres per material, via `ArtMaterials.TileMeters`) and lightmap UV2:
+  - shapes: Box (UVs continuous across pieces via `uvOrigin`), Panel, Cylinder (smooth or faceted, optional caps), Ring (any arc, extruded), Arch, Combine;
+  - placement: `Place` / `PlaceBox` with static flags and an optional box or mesh collider;
+  - quads flip themselves to face their normals.
+- `Tools > HALF-SEEN > Art > Preview Materials` (`ArtPreview.cs`) renders `Docs/art/D2/materials.png` and `materials_close.png`. It turns async shader compilation off and does a warm-up render first; without that, the first offscreen render came out wrong.
+- Textures: none provided yet, so all 9 materials use the fallback colours. Re-run Build Materials once the folders exist.
+- Bloom does not show in the offscreen preview render; it does in builds (D1).
