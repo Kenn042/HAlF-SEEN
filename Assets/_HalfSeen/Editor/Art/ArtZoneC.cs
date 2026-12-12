@@ -297,10 +297,10 @@ namespace HalfSeen.Editor.Art
         {
             // Cold ceiling panels in the vault and the antechamber.
             foreach (Vector3 at in new[] { new Vector3(-3f, 0f, 47f), new Vector3(3f, 0f, 47f), new Vector3(-3f, 0f, 52f), new Vector3(3f, 0f, 52f) })
-                CeilingPanel(root, at, RoomCeiling, 1.2f);
+                CeilingPanel(root, at, RoomCeiling, 2.4f);
             foreach (Vector3 at in new[] { new Vector3(-3f, 0f, 40f), new Vector3(3f, 0f, 40f) })
-                CeilingPanel(root, at, RoomCeiling, 1f);
-            CeilingPanel(root, new Vector3(13f, 0f, 37f), CipherCeiling, 0.4f);
+                CeilingPanel(root, at, RoomCeiling, 2.2f);
+            CeilingPanel(root, new Vector3(13f, 0f, 37f), CipherCeiling, 0.6f);
 
             // Spotlight on the loot, with a faint fake light shaft.
             var spot = new GameObject("LootSpot").AddComponent<Light>();
@@ -330,7 +330,7 @@ namespace HalfSeen.Editor.Art
         {
             ArtKit.Span(root, "PanelFrame", new Vector3(at.x - 0.65f, ceiling - 0.05f, at.z - 0.65f), new Vector3(at.x + 0.65f, ceiling, at.z + 0.65f), "SteelPainted");
             ArtKit.Span(root, "PanelLight", new Vector3(at.x - 0.58f, ceiling - 0.06f, at.z - 0.58f), new Vector3(at.x + 0.58f, ceiling - 0.05f, at.z + 0.58f), "EmissiveCold");
-            ArtKit.Point(root, "PanelLightSource", new Vector3(at.x, ceiling - 0.4f, at.z), ColdWhite, 7f, intensity);
+            ArtKit.Point(root, "PanelLightSource", new Vector3(at.x, ceiling - 0.4f, at.z), ColdWhite, 9f, intensity);
         }
 
         private static GameObject Local(Transform parent, string name, Mesh mesh, string material, Vector3 localPosition)

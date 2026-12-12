@@ -311,3 +311,23 @@ Auto test: `-hs-ui folder` saves title, lobby, briefing and HUD screenshots. Scr
 - Verified:
   - 47/47 EditMode tests passed; dev build built (181 MB); laser paths OK.
   - 2-window round with `-hs-ui`: title, lobby, briefing, HUD, vote, result and replay screenshots taken on both windows, 0 errors. They are in `Docs/art/D8/`.
+
+## Design D7: light and atmosphere
+- `Editor/Art/ArtLighting.cs`. Create Network Scenes now calls `SetupGame` and `SetupTitle`, which set up:
+  - Trilight ambient (warm-grey sky, dark ground) instead of the flat grey.
+  - Sky reflection intensity 0.25, which stops the blue tint on marble and brass.
+  - Exponential fog: 0.016 in the Game scene, 0.012 in the Title scene.
+  - Box-projected reflection probes, one per zone: bank hall, corridor, laser hall, antechamber, vault and Cipher room (one in the Title scene). They are baked to `Art/Probes/*.exr` during the scene build. Role-only sensor layers and players are left out of the probes.
+  - `ART_Lighting/AlarmBeacons`: 4 rotating red beacons (corridor end, antechamber, vault). `Scripts/Art/AlarmBeacons.cs` only reads `CodePanel.AlarmActive` and spins the lights while it is on; the alarm logic is unchanged.
+- `Tools > HALF-SEEN > Art > Bake Lighting`:
+  - Art lights become Mixed (baked indirect light; direct light and shadows stay realtime). The flickering tube and the alarm lights stay Realtime.
+  - Meshes under 0.6 m take their light from light probes. A grid of 382 light probes covers the walkable rooms.
+  - Settings asset: `Art/Render/HS_Lighting.lighting`. It uses the CPU lightmapper, because this PC has no OpenCL device for the GPU one.
+  - The bake takes about 1 minute here, and the result is in `Scenes/Game/`.
+  - **Re-run Bake Lighting after every Create Network Scenes**, because the scene rebuild drops the baked data.
+- Adaptive Probe Volumes were not used: the URP asset has the classic light probe system, and switching it would touch every scene.
+- Vault ceiling panels are a bit brighter.
+- Verified:
+  - 47/47 EditMode tests passed; laser paths OK; dev build built (188 MB; the first build recompiled the fog and lightmap shader variants, about 17 minutes).
+  - 2-window code test: a wrong code starts the alarm, the red beacons light up, the right code opens the door, 0 errors.
+  - Screenshots in `Docs/art/D7/` and `Docs/art/D7/game/`.

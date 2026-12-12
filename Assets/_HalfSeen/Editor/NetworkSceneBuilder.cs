@@ -164,6 +164,7 @@ namespace HalfSeen.Editor
             Art.ArtZoneD.BuildInto();
             Art.ArtZoneC.BuildInto();
             Art.ArtZoneA.BuildInto();
+            Art.ArtLighting.SetupGame();
 
             var ui = new GameObject("GameUI");
             Set(ui.AddComponent<HudUI>(), "config", config);
@@ -189,6 +190,7 @@ namespace HalfSeen.Editor
             titleCamera.fieldOfView = 62f;
             Art.ArtZoneA.BuildStandalone();
             Art.ArtVolumes.BuildTitle();
+            Art.ArtLighting.SetupTitle();
             var title = new GameObject("TitleUI");
             title.AddComponent<TitleUI>();
             title.AddComponent<ScreenFade>();

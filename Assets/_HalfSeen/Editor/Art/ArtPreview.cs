@@ -108,6 +108,13 @@ namespace HalfSeen.Editor.Art
             ("code_panel", new Vector3(1.6f, 1.55f, 41.9f), new Vector3(2.2f, 1.45f, 43.8f)),
             ("cipher_room", new Vector3(13f, 1.6f, 37.5f), new Vector3(13f, 1.7f, 43.8f)));
 
+        public static void LightingViews() => GameViews("D7",
+            ("hall_wide", new Vector3(-2.4f, 1.7f, 2.6f), new Vector3(1.2f, 1.6f, -3.8f)),
+            ("corridor", new Vector3(0f, 1.6f, 13f), new Vector3(0f, 1.3f, 30f)),
+            ("antechamber_door", new Vector3(0.6f, 1.6f, 37.2f), new Vector3(0f, 1.6f, 44f)),
+            ("vault_from_door", new Vector3(0f, 1.6f, 44.6f), new Vector3(0f, 1.1f, 52f)),
+            ("deposit_wall", new Vector3(-2.5f, 1.6f, 47f), new Vector3(5.8f, 1.3f, 50.5f)));
+
         public static void BankViews() => GameViews("D5",
             ("hall_from_counter", new Vector3(0.4f, 1.65f, -2.1f), new Vector3(0f, 2.2f, 4f)),
             ("hall_wide", new Vector3(-2.4f, 1.7f, 2.6f), new Vector3(1.2f, 1.6f, -3.8f)),

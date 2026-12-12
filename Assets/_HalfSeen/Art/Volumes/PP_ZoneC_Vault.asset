@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-1856131456084653436
+--- !u!114 &-1749640057108464025
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
@@ -28,7 +28,7 @@ MonoBehaviour:
   saturation:
     m_OverrideState: 1
     m_Value: -8
---- !u!114 &-100042681595534892
+--- !u!114 &-1515827406773669171
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
@@ -60,5 +60,5 @@ MonoBehaviour:
   m_Name: PP_ZoneC_Vault
   m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.VolumeProfile
   components:
-  - {fileID: -100042681595534892}
-  - {fileID: -1856131456084653436}
+  - {fileID: -1515827406773669171}
+  - {fileID: -1749640057108464025}
