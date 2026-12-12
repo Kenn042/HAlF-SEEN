@@ -244,3 +244,25 @@ Auto test: `-hs-ui folder` saves title, lobby, briefing and HUD screenshots. Scr
 - Known issues, for D7:
   - The ambient light is still the flat global grey.
   - With the Laptop preset (20 m shadow distance), the far end of the ceiling could let some sun through.
+
+## Design D4: Zone C, vault, antechamber and Cipher room
+- `Tools > HALF-SEEN > Art > Build Zone C (Vault)` (`Editor/Art/ArtZoneC.cs`), also run by Create Network Scenes. It replaces `ART_ZoneC` and the door's `ArtVisual` child.
+- Shell:
+  - The greybox boxes `Antechamber_N/E/W`, `CipherCorridor_*` and `CipherRoom_*` get concrete; `Vault_*` gets painted steel. Their colliders are kept.
+  - Floors: concrete, and diamond plate in the vault. Ceilings at 3.4 m, 3.0 m in the Cipher room and 2.8 m in its corridor. There is a 1 m slot over the door line, capped at 3.5 m, so the door can slide up into it. Lintels over the side openings.
+  - Brushed-steel cladding with seams on the vault wall, jambs, a hazard strip and a "VAULT 01" sign.
+- Vault door:
+  - The `VaultDoor` renderer is off. A child `ArtVisual` with inverse scale holds three combined meshes in metres: a painted slab; a brushed round face with a ring, 24 bolts and corner locking bars; a brass wheel with three spokes and a hub. They are not static, because the door moves.
+  - CodePanel's slide-up logic is unchanged; the test gives doorY 4.70, as before.
+  - Fixed frame: riveted pilasters at |x| 1.25–1.62 m and a hinge block with three knuckles. A round wall ring was tried and dropped, because the rising wheel would pass through it.
+- Safe-deposit walls: on the east (8.6 m), west (4.4 m, stops before the return corridor) and north (9.4 m) walls, a 7-row grid of 0.46 × 0.30 m boxes. Each box has a door, a brass handle, a keyhole and a brass number plate, merged into one mesh per material per wall. Each carcass has a box collider on Default, and a brass cornice runs along the top.
+  - Engraved TMP numbers were dropped: the default TMP font is dynamic, so baked glyph UVs point at the wrong glyphs at runtime.
+- Pedestal: the greybox `LootPedestalBase` is hidden (collider kept). A tiered dark-marble plinth with a brass band and plaque replaces it; its top is at 1.0 m, as before. A spotlight hangs above (soft shadows), with a faint additive cone (`M_LightShaft`, from the new `ArtMeshBuilder.Cone`).
+- Cipher wall: a matte black field behind the plate, a painted steel frame and an "ARCHIVE C-3" sign. The UV digits read clearly for CIPHER.
+- Code panel: a backplate, hood, rails, a screen frame and a status LED. `Scripts/Art/DoorStatusLed.cs` reads `CodePanel.DoorOpen` and shows red when locked, green when open; it only reads.
+- Light: cold ceiling panels (4 in the vault, 2 in the antechamber, 1 in the Cipher room), each with a point light.
+- `ArtPreview.GameViews` / `VaultViews` render fixed editor views to `Docs/art/D4/`.
+- Verified:
+  - laser paths OK (310 art renderers); 47/47 EditMode tests passed; dev build built;
+  - 2-window code test: CIPHER reads 4392; the wrong code sounds the alarm; the right code opens the door (doorY 4.70); 0 errors.
+  - Screenshots are in `Docs/art/D4/game/`.

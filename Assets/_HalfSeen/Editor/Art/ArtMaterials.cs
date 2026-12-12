@@ -260,6 +260,7 @@ namespace HalfSeen.Editor.Art
             Reset(Material("M_PaintWhite"), new Color(0.86f, 0.86f, 0.84f), 0.25f, 0f);
             Reset(Material("M_PlasticLight"), new Color(0.78f, 0.79f, 0.8f), 0.5f, 0f);
             StainDecal();
+            LightShaft();
 
             Material stripes = Material("M_HazardStripes");
             Reset(stripes, Color.white, 0.35f, 0.2f);
@@ -276,6 +277,31 @@ namespace HalfSeen.Editor.Art
             // URP enables _EMISSION only with the realtime flag; baked keeps it in lightmaps later.
             material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeIndirectEmission |
                                                MaterialGlobalIlluminationFlags.BakedEmissive;
+            EditorUtility.SetDirty(material);
+        }
+
+        /// <summary>Faint additive unlit material for fake light shafts under spotlights.</summary>
+        private static void LightShaft()
+        {
+            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
+            string path = $"{MaterialFolder}/M_LightShaft.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(unlit) { name = "M_LightShaft" };
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.shader = unlit;
+            material.SetColor("_BaseColor", new Color(0.55f, 0.7f, 1f, 0.045f));
+            material.SetFloat("_Surface", 1f);
+            material.SetFloat("_Blend", 2f); // additive
+            material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)BlendMode.One);
+            material.SetFloat("_ZWrite", 0f);
+            material.SetFloat("_Cull", 0f);
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.renderQueue = (int)RenderQueue.Transparent;
             EditorUtility.SetDirty(material);
         }
 

@@ -83,6 +83,28 @@ namespace HalfSeen.Editor.Art
             Debug.Log($"[HALF-SEEN] Saved {OutputFolder}/materials.png and materials_close.png");
         }
 
+        /// <summary>Renders fixed views of the built Game scene into Docs/art/&lt;folder&gt;/ (editor, no build needed).</summary>
+        public static void GameViews(string folder, params (string name, Vector3 eye, Vector3 target)[] views)
+        {
+            EditorSceneManager.OpenScene("Assets/_HalfSeen/Scenes/Game.unity");
+            string output = "Docs/art/" + folder;
+            Directory.CreateDirectory(output);
+            bool async = EditorSettings.asyncShaderCompilation;
+            EditorSettings.asyncShaderCompilation = false;
+            Render(views[0].eye, Quaternion.LookRotation(views[0].target - views[0].eye), 70f, null); // warm-up
+            foreach (var view in views)
+                Render(view.eye, Quaternion.LookRotation(view.target - view.eye), 70f, $"{output}/{view.name}.png");
+            EditorSettings.asyncShaderCompilation = async;
+            Debug.Log($"[HALF-SEEN] Saved {views.Length} views to {output}");
+        }
+
+        public static void VaultViews() => GameViews("D4",
+            ("antechamber_door", new Vector3(0.6f, 1.6f, 37.2f), new Vector3(0f, 1.6f, 44f)),
+            ("vault_from_door", new Vector3(0f, 1.6f, 44.6f), new Vector3(0f, 1.1f, 52f)),
+            ("deposit_wall", new Vector3(-2.5f, 1.6f, 47f), new Vector3(5.8f, 1.3f, 50.5f)),
+            ("code_panel", new Vector3(1.6f, 1.55f, 41.9f), new Vector3(2.2f, 1.45f, 43.8f)),
+            ("cipher_room", new Vector3(13f, 1.6f, 37.5f), new Vector3(13f, 1.7f, 43.8f)));
+
         private static void Point(Vector3 position, Color color)
         {
             var light = new GameObject("Fill").AddComponent<Light>();

@@ -142,6 +142,27 @@ namespace HalfSeen.Editor.Art
             return b.Build(name);
         }
 
+        /// <summary>An open cone or tapered tube standing on Y (light shafts, lamp shades), no caps.</summary>
+        public static Mesh Cone(float topRadius, float bottomRadius, float height, int sides, string name = "ArtCone")
+        {
+            var b = new Builder { Tile = 1f };
+            float halfHeight = height * 0.5f;
+            float step = Mathf.PI * 2f / sides;
+            float slope = (bottomRadius - topRadius) / height;
+            for (int i = 0; i < sides; i++)
+            {
+                float a0 = i * step, a1 = (i + 1) * step;
+                Vector3 d0 = new Vector3(Mathf.Cos(a0), 0f, Mathf.Sin(a0));
+                Vector3 d1 = new Vector3(Mathf.Cos(a1), 0f, Mathf.Sin(a1));
+                Vector3 n0 = (d0 + Vector3.up * slope).normalized, n1 = (d1 + Vector3.up * slope).normalized;
+                Vector3 top = Vector3.up * halfHeight, bottom = Vector3.down * halfHeight;
+                b.Quad(d0 * bottomRadius + bottom, d0 * topRadius + top, d1 * topRadius + top, d1 * bottomRadius + bottom,
+                    new Vector2(i / (float)sides, 0f), new Vector2(i / (float)sides, 1f),
+                    new Vector2((i + 1) / (float)sides, 1f), new Vector2((i + 1) / (float)sides, 0f), n0, n0, n1, n1);
+            }
+            return b.Build(name);
+        }
+
         /// <summary>
         /// Part of a thick ring in the XY plane (facing -Z), extruded along Z. Angles in degrees,
         /// counter-clockwise from +X. Use 0-180 for an arch band, 0-360 for a vault door ring.
